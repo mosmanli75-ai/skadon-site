@@ -187,11 +187,16 @@ document.addEventListener('DOMContentLoaded', function(){
   const uploadStatus = $('project-upload-status');
   const uploadEndpoint = '/api/project-file';
   const maxFileSize = 25 * 1024 * 1024;
-  async function uploadRequest(options, timeout) {
+  const projectFormats = /\.(pdf|jpe?g|png|webp|heic|heif|docx?|xlsx?)$/i;
+  let receipt;
+  let trackedReceipt;
+  fileInput.addEventListener('change', () => { receipt = undefined; });
+
+  async function uploadRequest(options, timeout, endpoint = uploadEndpoint) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
     try {
-      return await fetch(uploadEndpoint, {...options, signal: controller.signal});
+      return await fetch(endpoint, {...options, signal: controller.signal});
     } finally {
       clearTimeout(timer);
     }
@@ -204,28 +209,57 @@ document.addEventListener('DOMContentLoaded', function(){
     })
     .catch(() => { uploadStatus.textContent = 'Приём проектных файлов пока недоступен.'; });
 
+  function track(receiptId, attempt = 0) {
+    if (attempt >= 40) return;
+    setTimeout(async () => {
+      if (trackedReceipt !== receiptId) return;
+      try {
+        const response = await uploadRequest({cache: 'no-store'}, 5000, uploadEndpoint + '/status/' + receiptId);
+        const {state} = await response.json();
+        if (trackedReceipt !== receiptId) return;
+        if (state === 'recognized') {
+          uploadStatus.textContent = 'Файл распознан. Результат передан в «Разум» для проверки.';
+          return;
+        }
+        if (state === 'review') {
+          uploadStatus.textContent = 'Файл получен. Потребуется ручная проверка.';
+          return;
+        }
+      } catch {
+        // The service may be unreachable during a deployment.
+      }
+      track(receiptId, attempt + 1);
+    }, 12000);
+  }
+
   upload.addEventListener('submit', async event => {
     event.preventDefault();
     const file = fileInput.files[0];
     if (!file) return;
-    if (!/\.pdf$/i.test(file.name) || !file.size || file.size > maxFileSize) {
-      uploadStatus.textContent = 'Выберите PDF размером до 25 МБ.';
+    const extension = file.name.match(projectFormats)?.[1].toLowerCase();
+    if (!extension || !file.size || file.size > maxFileSize) {
+      uploadStatus.textContent = 'Выберите PDF, фото, документ Word или таблицу Excel до 25 МБ.';
       return;
     }
     const submit = upload.querySelector('button');
     submit.disabled = fileInput.disabled = true;
-    uploadStatus.textContent = 'Передаём файл в «Разум»…';
+    trackedReceipt = undefined;
+    uploadStatus.textContent = 'Загружаем файл…';
     try {
+      receipt ??= Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
       const response = await uploadRequest({
         method: 'POST',
-        headers: {'Content-Type': 'application/pdf'},
+        headers: {'Content-Type': 'application/octet-stream', 'X-Project-Extension': extension, 'X-Project-Receipt': receipt},
         body: file
       }, 65000);
-      if (response.status === 202 && (await response.json()).accepted === true) {
+      if (response.status === 202 && (await response.json()).receipt === receipt) {
         upload.reset();
-        uploadStatus.textContent = 'Файл принят «Разумом» для распознавания.';
+        trackedReceipt = receipt;
+        receipt = undefined;
+        uploadStatus.textContent = 'Файл загружен и поставлен в очередь на распознавание.';
+        track(trackedReceipt);
       } else if (response.status === 413 || response.status === 415) {
-        uploadStatus.textContent = 'Сервер принимает PDF размером до 25 МБ.';
+        uploadStatus.textContent = 'Проверьте формат и размер файла. Максимум 25 МБ.';
       } else if (response.status === 429) {
         uploadStatus.textContent = 'Сейчас обрабатываются другие файлы. Повторите через минуту.';
       } else {

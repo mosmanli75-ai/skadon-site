@@ -1,123 +1,210 @@
-"""Receive a PDF on the site and hand it to a configured Razum intake service."""
-
+"""Bounded upload queue. The private Razum worker pulls over the site's HTTPS."""
+from contextlib import closing
 from hashlib import sha256
-from http.client import HTTPException, HTTPSConnection
+from hmac import compare_digest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
+from pathlib import Path
 from threading import BoundedSemaphore, Lock
-from time import monotonic
-from urllib.parse import urlsplit
+from time import time
+from urllib.parse import unquote
+from zipfile import BadZipFile, ZipFile
 import json
 import os
-
+import re
+import sqlite3
 
 PATH = "/api/project-file"
-MAX_BYTES = 25 * 1024 * 1024
 ORIGIN = os.getenv("PROJECT_SITE_ORIGIN", "https://skadon.ru")
-DESTINATION = urlsplit(os.getenv("RAZUM_UPLOAD_URL", ""))
-TOKEN = os.getenv("RAZUM_UPLOAD_TOKEN", "")
-READY = bool(
-    TOKEN
-    and DESTINATION.scheme == "https"
-    and DESTINATION.hostname
-    and DESTINATION.path.startswith("/")
-    and not (DESTINATION.username or DESTINATION.password or DESTINATION.query or DESTINATION.fragment)
-)
+TOKEN = os.getenv("RAZUM_UPLOAD_TOKEN", "").encode()
+DATABASE = Path(os.getenv("STATE_DIRECTORY", "/var/lib/skadon-upload")) / "queue.sqlite"
+MAX_BYTES = 25 * 1024 * 1024
+MAX_QUEUE_BYTES = 400 * 1024 * 1024
 SLOTS = BoundedSemaphore(2)
-RATE_LOCK = Lock()
+THROTTLE = Lock()
 RECENT = {}
+ID = re.compile(r"[0-9a-f]{32}\Z")
+TYPES = {"pdf", "jpg", "jpeg", "png", "webp", "heic", "heif", "doc", "docx", "xls", "xlsx"}
+
+
+def connect():
+    database = sqlite3.connect(DATABASE, timeout=8)
+    database.execute("PRAGMA secure_delete=ON")
+    return database
+
+
+def initialize():
+    DATABASE.parent.mkdir(mode=0o700, exist_ok=True, parents=True)
+    with closing(connect()) as database, database:
+        database.executescript("""
+            CREATE TABLE IF NOT EXISTS jobs (
+                id TEXT PRIMARY KEY, extension TEXT NOT NULL, digest TEXT NOT NULL,
+                created REAL NOT NULL, state TEXT NOT NULL, payload BLOB
+            );
+            CREATE TABLE IF NOT EXISTS worker (slot INTEGER PRIMARY KEY CHECK (slot=1), seen REAL);
+        """)
+
+
+def valid_file(extension, data):
+    if extension in {"docx", "xlsx"}:
+        try:
+            with ZipFile(BytesIO(data)) as archive:
+                members = archive.infolist()
+                marker = {"docx": "word/document.xml", "xlsx": "xl/workbook.xml"}[extension]
+                return (len(members) <= 5000 and sum(item.file_size for item in members) <= 100 * 1024 * 1024
+                        and all(not item.flag_bits & 1 for item in members)
+                        and {"[Content_Types].xml", marker}.issubset(archive.namelist()))
+        except (BadZipFile, ValueError):
+            return False
+    if extension in {"doc", "xls"}:
+        return data.startswith(bytes.fromhex("D0CF11E0A1B11AE1"))
+    if extension in {"heic", "heif"}:
+        return data[4:8] == b"ftyp" and data[8:12] in {
+            b"heic", b"heix", b"heim", b"heis", b"mif1", b"msf1"
+        }
+    if extension == "webp":
+        return data.startswith(b"RIFF") and data[8:12] == b"WEBP"
+    signature = {"pdf": b"%PDF-", "jpg": b"\xff\xd8\xff", "jpeg": b"\xff\xd8\xff",
+                 "png": b"\x89PNG\r\n\x1a\n"}.get(extension)
+    return signature is not None and data.startswith(signature)
+
+
+def available(database):
+    if len(TOKEN) < 32:
+        return False
+    row = database.execute("SELECT seen FROM worker WHERE slot=1").fetchone()
+    # Keep accepting during ordinary Mac sleep. An uncommissioned or abandoned
+    # installation must not offer uploads.
+    return row is not None and time() - row[0] < 7 * 86400
 
 
 def allowed(address):
-    now = monotonic()
-    with RATE_LOCK:
-        expired = [key for key, stamp in RECENT.items() if now - stamp >= 15]
-        for key in expired:
+    now = time()
+    with THROTTLE:
+        for key in [key for key, stamp in RECENT.items() if now - stamp >= 8]:
             del RECENT[key]
-        if address in RECENT or len(RECENT) >= 30:
+        if address in RECENT or len(RECENT) >= 50:
             return False
         RECENT[address] = now
         return True
 
 
-def forward(document):
-    connection = HTTPSConnection(DESTINATION.hostname, DESTINATION.port, timeout=25)
-    try:
-        connection.request("POST", DESTINATION.path, document, {
-            "Authorization": "Bearer " + TOKEN,
-            "Content-Type": "application/pdf",
-            "Accept": "application/json",
-            "Idempotency-Key": sha256(document).hexdigest(),
-        })
-        response = connection.getresponse()
-        if response.status != 202:
-            return False
-        body = response.read(2049)
-        if len(body) > 2048:
-            return False
-        result = json.loads(body)
-        return isinstance(result, dict) and result.get("accepted") is True
-    except (OSError, HTTPException, ValueError):
-        return False
-    finally:
-        connection.close()
-
-
 class UploadHandler(BaseHTTPRequestHandler):
-    timeout = 15
+    timeout = 20
 
     def log_message(self, *_args):
         pass
 
-    def reply(self, status, payload):
-        body = json.dumps(payload).encode("utf-8")
+    def send_body(self, status, body, content_type, headers=None):
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
-        self.wfile.write(body)
+        if body:
+            self.wfile.write(body)
+
+    def reply(self, status, payload):
+        self.send_body(status, json.dumps(payload).encode(), "application/json")
+
+    def worker_authorized(self):
+        return len(TOKEN) >= 32 and compare_digest(self.headers.get("Authorization", "").encode(), b"Bearer " + TOKEN)
 
     def do_GET(self):
-        if self.path == PATH:
-            self.reply(200, {"available": READY})
-        else:
-            self.reply(404, {"accepted": False})
+        with closing(connect()) as database:
+            if self.path == PATH:
+                return self.reply(200, {"available": available(database)})
+            if self.path == PATH + "/worker":
+                if not self.worker_authorized():
+                    return self.reply(403, {"accepted": False})
+                with database:
+                    database.execute("INSERT OR REPLACE INTO worker VALUES (1, ?)", (time(),))
+                job = database.execute(
+                    "SELECT id, extension, digest, payload FROM jobs WHERE state='queued' ORDER BY created LIMIT 1"
+                ).fetchone()
+                if job is None:
+                    return self.send_body(204, b"", "application/octet-stream")
+                job_id, extension, digest, data = job
+                return self.send_body(200, data, "application/octet-stream", {
+                    "X-Project-ID": job_id, "X-Project-Extension": extension, "X-Project-SHA256": digest
+                })
+            job_id = self.path.removeprefix(PATH + "/status/")
+            if ID.fullmatch(job_id):
+                row = database.execute("SELECT state FROM jobs WHERE id=?", (job_id,)).fetchone()
+                if row is not None:
+                    return self.reply(200, {"state": row[0]})
+        self.reply(404, {"accepted": False})
 
     def do_POST(self):
+        if self.path.startswith(PATH + "/worker/"):
+            parts = self.path.removeprefix(PATH + "/worker/").split("/")
+            if not self.worker_authorized():
+                return self.reply(403, {"accepted": False})
+            if len(parts) != 2 or not ID.fullmatch(parts[0]) or parts[1] not in {"recognized", "review"}:
+                return self.reply(404, {"accepted": False})
+            with closing(connect()) as database, database:
+                database.execute("UPDATE jobs SET state=?, payload=NULL, created=? WHERE id=? AND state='queued'",
+                                 (parts[1], time(), parts[0]))
+            return self.reply(200, {"accepted": True})
+
         refused = {"accepted": False}
         if self.path != PATH:
             return self.reply(404, refused)
         if self.headers.get("Origin") != ORIGIN:
             return self.reply(403, refused)
-        if not READY:
-            return self.reply(503, refused)
-        if self.headers.get_content_type() != "application/pdf":
+        if self.headers.get_content_type() != "application/octet-stream":
             return self.reply(415, refused)
+        extension = unquote(self.headers.get("X-Project-Extension", "")).lower()
+        if extension not in TYPES:
+            return self.reply(415, refused)
+        job_id = self.headers.get("X-Project-Receipt", "")
+        if not ID.fullmatch(job_id):
+            return self.reply(400, refused)
         try:
             size = int(self.headers["Content-Length"] or "")
         except ValueError:
             return self.reply(411, refused)
-        if size < 1 or size > MAX_BYTES or self.headers.get("Transfer-Encoding"):
+        if not 0 < size <= MAX_BYTES or self.headers.get("Transfer-Encoding"):
             return self.reply(413, refused)
-
         if not SLOTS.acquire(blocking=False):
             return self.reply(429, refused)
         try:
-            address = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
-            if not allowed(address):
-                return self.reply(429, refused)
-            try:
-                document = self.rfile.read(size)
-            except TimeoutError:
-                return self.reply(408, refused)
-            if len(document) != size or not document.startswith(b"%PDF-"):
-                return self.reply(415, refused)
-            if not forward(document):
-                return self.reply(502, refused)
-            return self.reply(202, {"accepted": True})
+            with closing(connect()) as database:
+                if not available(database):
+                    return self.reply(503, refused)
+                address = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
+                if not allowed(address):
+                    return self.reply(429, refused)
+                try:
+                    data = self.rfile.read(size)
+                except TimeoutError:
+                    return self.reply(408, refused)
+                if len(data) != size or not valid_file(extension, data):
+                    return self.reply(415, refused)
+                digest = sha256(data).hexdigest()
+                with database:
+                    database.execute("BEGIN IMMEDIATE")
+                    database.execute("DELETE FROM jobs WHERE state!='queued' AND created<?", (time() - 30 * 86400,))
+                    existing = database.execute("SELECT digest, extension FROM jobs WHERE id=?", (job_id,)).fetchone()
+                    if existing is None:
+                        count, total = database.execute(
+                            "SELECT count(*), coalesce(sum(length(payload)), 0) FROM jobs WHERE state='queued'"
+                        ).fetchone()
+                        if count >= 80 or total + size > MAX_QUEUE_BYTES:
+                            return self.reply(429, refused)
+                        database.execute("INSERT INTO jobs VALUES (?, ?, ?, ?, 'queued', ?)",
+                                         (job_id, extension, digest, time(), data))
+                    elif existing != (digest, extension):
+                        return self.reply(409, refused)
+            return self.reply(202, {"accepted": True, "receipt": job_id})
         finally:
             SLOTS.release()
 
 
 if __name__ == "__main__":
+    os.umask(0o077)
+    initialize()
     ThreadingHTTPServer(("127.0.0.1", 8788), UploadHandler).serve_forever()
