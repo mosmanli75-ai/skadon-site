@@ -81,6 +81,163 @@ document.addEventListener('DOMContentLoaded', function(){
   /* ── шаг 5 · регион ── */
   $('region').innerHTML = D.regions.map((r,i) => `<option value="${i}">${r[0]}</option>`).join('');
 
+  function enhanceSelect(select) {
+    const field = select.closest('.cfield');
+    const label = field.querySelector('label');
+    const control = document.createElement('div');
+    control.className = 'cselect';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = select.id + '-button';
+    button.className = 'cselect-button';
+    button.setAttribute('aria-haspopup', 'listbox');
+    button.setAttribute('aria-expanded', 'false');
+    const value = document.createElement('span');
+    value.id = select.id + '-value';
+    button.setAttribute('aria-labelledby', label.id + ' ' + value.id);
+    button.append(value);
+
+    const list = document.createElement('ul');
+    list.id = select.id + '-options';
+    list.className = 'cselect-list';
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-labelledby', label.id);
+    list.hidden = true;
+    button.setAttribute('aria-controls', list.id);
+    const options = [...select.options].map(option => {
+      const item = document.createElement('li');
+      item.tabIndex = -1;
+      item.setAttribute('role', 'option');
+      item.textContent = option.label;
+      list.append(item);
+      return item;
+    });
+    control.append(button, list);
+    select.after(control);
+    select.hidden = true;
+    label.htmlFor = button.id;
+
+    function sync() {
+      value.textContent = select.options[select.selectedIndex].label;
+      options.forEach((item, index) => item.setAttribute('aria-selected', index === select.selectedIndex));
+    }
+    function close(restoreFocus) {
+      button.setAttribute('aria-expanded', 'false');
+      list.hidden = true;
+      control.classList.remove('is-open');
+      if (restoreFocus) button.focus({preventScroll: true});
+    }
+    function open(index = select.selectedIndex) {
+      button.setAttribute('aria-expanded', 'true');
+      list.hidden = false;
+      control.classList.add('is-open');
+      const overflow = list.getBoundingClientRect().bottom - (window.innerHeight - 12);
+      if (overflow > 0) window.scrollBy({top: overflow, behavior: 'instant'});
+      list.scrollTop = Math.max(0, options[index].offsetTop + options[index].offsetHeight - list.clientHeight);
+      options[index].focus({preventScroll: true});
+    }
+    function choose(index) {
+      if (select.selectedIndex !== index) {
+        select.selectedIndex = index;
+        select.dispatchEvent(new Event('change', {bubbles: true}));
+      }
+      close(true);
+    }
+    button.addEventListener('click', () => list.hidden ? open() : close(true));
+    button.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      open();
+    });
+    list.addEventListener('click', event => {
+      const index = options.indexOf(event.target);
+      if (index >= 0) choose(index);
+    });
+    list.addEventListener('keydown', event => {
+      const index = options.indexOf(document.activeElement);
+      let target;
+      switch (event.key) {
+        case 'ArrowDown': target = Math.min(index + 1, options.length - 1); break;
+        case 'ArrowUp': target = Math.max(index - 1, 0); break;
+        case 'Home': target = 0; break;
+        case 'End': target = options.length - 1; break;
+        case 'Enter': case ' ': event.preventDefault(); choose(index); return;
+        case 'Escape': event.preventDefault(); close(true); return;
+        case 'Tab': close(true); return;
+        default: return;
+      }
+      event.preventDefault();
+      options[target].focus({preventScroll: true});
+      options[target].scrollIntoView({block: 'nearest'});
+    });
+    control.addEventListener('focusout', event => {
+      if (!control.contains(event.relatedTarget)) close(false);
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!control.contains(event.target)) close(false);
+    });
+    select.addEventListener('change', sync);
+    sync();
+  }
+  enhanceSelect($('region'));
+  enhanceSelect($('nds'));
+
+  const upload = $('project-upload-form');
+  const fileInput = $('project-file');
+  const uploadStatus = $('project-upload-status');
+  const uploadEndpoint = '/api/project-file';
+  const maxFileSize = 25 * 1024 * 1024;
+  async function uploadRequest(options, timeout) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
+    try {
+      return await fetch(uploadEndpoint, {...options, signal: controller.signal});
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  uploadRequest({cache: 'no-store'}, 5000)
+    .then(async response => {
+      if (!response.ok || (await response.json()).available !== true) throw new Error();
+      upload.hidden = false;
+      uploadStatus.textContent = '';
+    })
+    .catch(() => { uploadStatus.textContent = 'Приём проектных файлов пока недоступен.'; });
+
+  upload.addEventListener('submit', async event => {
+    event.preventDefault();
+    const file = fileInput.files[0];
+    if (!file) return;
+    if (!/\.pdf$/i.test(file.name) || !file.size || file.size > maxFileSize) {
+      uploadStatus.textContent = 'Выберите PDF размером до 25 МБ.';
+      return;
+    }
+    const submit = upload.querySelector('button');
+    submit.disabled = fileInput.disabled = true;
+    uploadStatus.textContent = 'Передаём файл в «Разум»…';
+    try {
+      const response = await uploadRequest({
+        method: 'POST',
+        headers: {'Content-Type': 'application/pdf'},
+        body: file
+      }, 65000);
+      if (response.status === 202 && (await response.json()).accepted === true) {
+        upload.reset();
+        uploadStatus.textContent = 'Файл принят «Разумом» для распознавания.';
+      } else if (response.status === 413 || response.status === 415) {
+        uploadStatus.textContent = 'Сервер принимает PDF размером до 25 МБ.';
+      } else if (response.status === 429) {
+        uploadStatus.textContent = 'Сейчас обрабатываются другие файлы. Повторите через минуту.';
+      } else {
+        throw new Error();
+      }
+    } catch {
+      uploadStatus.textContent = 'Не удалось подтвердить приём файла. Попробуйте позже.';
+    } finally {
+      submit.disabled = fileInput.disabled = false;
+    }
+  });
+
   /* ── расчёт ── */
   let LAST = null;
 

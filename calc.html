@@ -16,11 +16,11 @@
 <link rel="alternate icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/masks.css?v=1121b">
-<link rel="stylesheet" href="assets/style.css?v=1130e">
+<link rel="stylesheet" href="assets/style.css?v=1130f">
 <script src="assets/calc-data.js?v=1121b"></script>
 <script src="assets/calc-icons.js?v=1121b"></script>
 <script src="assets/app.js?v=1130e" defer></script>
-<script src="assets/calc.js?v=1121b" defer></script>
+<script src="assets/calc.js?v=1130f" defer></script>
 </head>
 <body>
 <div class="page">
@@ -40,7 +40,7 @@
       <a href="jobs.html">Работа</a>
       <a href="calc.html" class="cur">Расчёт</a>
     </nav>
-    <a class="btn btn-solid btn-sm" href="index.html#cta">Обсудить проект</a>
+    <a class="btn btn-header btn-sm" href="index.html#cta">Обсудить проект</a>
   </div>
 </header>
 
@@ -93,12 +93,24 @@
     <div class="cbody">
       <h2>Регион и условия</h2>
       <div class="crow">
-        <label class="cfield"><span>Регион</span><select id="region"></select></label>
-        <label class="cfield"><span>Расчёт</span>
+        <div class="cfield"><label for="region" id="region-label">Регион</label><select id="region"></select></div>
+        <div class="cfield"><label for="nds" id="nds-label">Расчёт</label>
           <select id="nds"><option value="0">Без НДС</option><option value="1">С НДС</option></select>
-        </label>
+        </div>
       </div>
     </div>
+  </div>
+
+  <div class="project-upload">
+    <h2>Проектный файл</h2>
+    <p id="project-file-help">Приложите проект в PDF до 25 МБ для передачи на распознавание в «Разум TesseracT».</p>
+    <form id="project-upload-form" hidden>
+      <label for="project-file">Выбрать PDF</label>
+      <input id="project-file" type="file" accept=".pdf,application/pdf" aria-describedby="project-file-help" required>
+      <button class="btn btn-ghost" type="submit">Отправить на распознавание</button>
+    </form>
+    <p id="project-upload-status" role="status">Проверяем доступность загрузки…</p>
+    <noscript>Для загрузки файла требуется JavaScript.</noscript>
   </div>
 
   <p class="cempty" id="empty">Выберите конструкции — здесь появится расчёт.</p>
