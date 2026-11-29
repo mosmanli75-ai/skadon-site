@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#16252A">
-<title>Объекты — 20 сданных объектов, 40 786 м³ бетона | TesseracT Group</title>
+<title>Портфолио строительных работ | TesseracT Group</title>
 <meta name="description" content="Портфолио монолитных работ: школа на 1200 учащихся, маслоэкстракционный завод, логистический терминал, гостиница, жилые комплексы. Объёмы, годы, регионы.">
 <link rel="canonical" href="https://skadon.ru/objects.html">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Объекты — 20 сданных объектов, 40 786 м³ бетона | TesseracT Group">
+<meta property="og:title" content="Портфолио строительных работ | TesseracT Group">
 <meta property="og:description" content="Портфолио монолитных работ: школа на 1200 учащихся, маслоэкстракционный завод, логистический терминал, гостиница, жилые комплексы. Объёмы, годы, регионы.">
 <meta property="og:url" content="https://skadon.ru/objects.html">
 <meta property="og:locale" content="ru_RU">
@@ -20,6 +20,8 @@
 <link rel="stylesheet" href="assets/masks.css?v=1121b">
 <link rel="stylesheet" href="assets/style.css?v=1121b">
 <script src="assets/app.js?v=1121b" defer></script>
+<link rel="stylesheet" href="assets/portfolio.css?v=1130a">
+<script src="assets/portfolio.js?v=1130a" defer></script>
 </head>
 <body>
 <div class="page">
@@ -42,9 +44,9 @@
 </header>
 
 <div class="hero wrap rise">
-  <span class="eyebrow">Портфолио · 2023–2026</span>
-  <h1>Двадцать объектов, 40 786 м³ бетона</h1>
-  <p class="lead">Промышленные, складские, жилые, торговые и гостиничные объекты — от подпорных стен до школы на 1200 учащихся. Завершённые объекты и объекты в работе.</p>
+  <span class="eyebrow">Портфолио · 2019–2026</span>
+  <h1>Портфолио строительных работ</h1>
+  <p class="lead">Промышленные, складские, жилые, торговые и гостиничные объекты — от подпорных стен до школы на 1200 учащихся. В портфолио входят 20 объектов монолитных работ с общим объёмом 40 786 м³ бетона, а также металлоконструкции Hyatt Regency.</p>
 </div>
 
 <section class="wrap rise" style="padding-top:24px">
@@ -59,10 +61,14 @@
       <button class="chip" data-filter="uch">Учебные</button>
       <button class="chip" data-filter="infra">Инфраструктура</button>
       </div>
-  <div class="count-line" id="countLine">ПОКАЗАНО ОБЪЕКТОВ: 20</div>
+  <div class="count-line" id="countLine">ПОКАЗАНО ОБЪЕКТОВ: 21</div>
+  <button class="chip portfolio-playback" type="button" hidden></button>
   <div class="objects">
-    <a class="obj" href="#" data-type="uch">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <a class="obj" href="assets/objects/school-1200/01.webp" id="school-1200" data-type="uch"
+       data-project="school-1200" data-photo-count="23" data-slide-count="4" data-cover-alt="Здание школы на 1200 учащихся">
+      <div class="ph has-photos">
+        <img src="assets/objects/school-1200/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Учебное · Ростов-на-Дону · 2023–2024</span>
         <h3>Школа на 1200 учащихся</h3>
@@ -71,8 +77,24 @@
         <div class="obj-facts"><span>Объём <b>11 247 м³</b></span></div>
       </div>
     </a>
-    <a class="obj" href="#" data-type="zhil">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <a class="obj" href="assets/objects/hyatt/01.webp" id="hyatt" data-type="gost"
+       data-project="hyatt" data-photo-count="17" data-slide-count="1" data-cover-alt="Винтовая лестница в отеле Hyatt Regency">
+      <div class="ph has-photos">
+        <img src="assets/objects/hyatt/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
+      <div class="obj-body">
+        <span class="obj-meta">Гостиница · Ростов-на-Дону · 2019–2022</span>
+        <h3>Отель Hyatt Regency</h3>
+        <div class="tags"><span class="tag">Металлоконструкции</span><span class="tag">Усиление</span></div>
+        <p style="font-size:13.5px;color:var(--ink-2);margin-top:4px">Усиление конструкций здания, наружные лестницы и площадки под оборудование</p>
+        <div class="obj-facts"><span>Объём <b>около 200 т</b></span></div>
+      </div>
+    </a>
+    <a class="obj" href="assets/objects/quarter-1799/01.webp" id="quarter-1799" data-type="zhil"
+       data-project="quarter-1799" data-photo-count="5" data-slide-count="5">
+      <div class="ph has-photos">
+        <img src="assets/objects/quarter-1799/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Жильё · Ростов-на-Дону, пр. Сиверса · 2024</span>
         <h3>Клубный квартал «1799»</h3>
@@ -81,8 +103,8 @@
         <div class="obj-facts"><span>Объём <b>2 874 м³</b></span></div>
       </div>
     </a>
-    <a class="obj" href="#" data-type="zhil">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <article class="obj" data-type="zhil">
+      <div class="ph"><span>Фото пока нет</span></div>
       <div class="obj-body">
         <span class="obj-meta">Жильё · Ростов-на-Дону · 2023–2024</span>
         <h3>Жилой комплекс на Семашко</h3>
@@ -90,9 +112,12 @@
         <p style="font-size:13.5px;color:var(--ink-2);margin-top:4px">Конструкции ниже нуля: стилобат и подземный паркинг, каркас первых этажей</p>
         <div class="obj-facts"><span>Объём <b>2 757 м³</b></span></div>
       </div>
-    </a>
-    <a class="obj" href="#" data-type="zhil">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    </article>
+    <a class="obj" href="assets/objects/aviator/01.webp" id="aviator" data-type="zhil"
+       data-project="aviator" data-photo-count="6" data-slide-count="6">
+      <div class="ph has-photos">
+        <img src="assets/objects/aviator/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Жильё · Луганск, ЛНР · 2024</span>
         <h3>ЖК «Авиатор»</h3>
@@ -101,8 +126,11 @@
         <div class="obj-facts"><span>Объём <b>1 781 м³</b></span></div>
       </div>
     </a>
-    <a class="obj" href="#" data-type="zhil">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <a class="obj" href="assets/objects/novy-gorod/01.webp" id="novy-gorod" data-type="zhil"
+       data-project="novy-gorod" data-photo-count="4" data-slide-count="4">
+      <div class="ph has-photos">
+        <img src="assets/objects/novy-gorod/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Жильё · Луганск, ЛНР · 2025</span>
         <h3>ЖК «Новый город», зона №1</h3>
@@ -111,8 +139,11 @@
         <div class="obj-facts"><span>Объём <b>1 417 м³</b></span></div>
       </div>
     </a>
-    <a class="obj" href="#" data-type="prom">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <a class="obj" href="assets/objects/industrial-building/01.webp" id="industrial-building" data-type="prom"
+       data-project="industrial-building" data-photo-count="3" data-slide-count="3">
+      <div class="ph has-photos">
+        <img src="assets/objects/industrial-building/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Промышленность · Каменск-Шахтинский · 2024</span>
         <h3>Производственный корпус спецназначения</h3>
@@ -121,8 +152,11 @@
         <div class="obj-facts"><span>Объём <b>2 589 м³</b></span></div>
       </div>
     </a>
-    <a class="obj" href="#" data-type="prom">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <a class="obj" href="assets/objects/oil-mill/01.webp" id="oil-mill" data-type="prom"
+       data-project="oil-mill" data-photo-count="7" data-slide-count="7">
+      <div class="ph has-photos">
+        <img src="assets/objects/oil-mill/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Промышленность · Миллеровский р-н, ст. Мальчевская · 2025</span>
         <h3>Маслоэкстракционный завод, 600 т/сут</h3>
@@ -131,8 +165,11 @@
         <div class="obj-facts"><span>Объём <b>1 891 м³</b></span></div>
       </div>
     </a>
-    <a class="obj" href="#" data-type="prom">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <a class="obj" href="assets/objects/novy-svet/01.webp" id="novy-svet" data-type="prom"
+       data-project="novy-svet" data-photo-count="10" data-slide-count="10">
+      <div class="ph has-photos">
+        <img src="assets/objects/novy-svet/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Промышленность · Судак, Крым · 2025</span>
         <h3>Завод шампанских вин «Новый Свет»</h3>
@@ -141,8 +178,8 @@
         <div class="obj-facts"><span>Объём <b>1 672 м³</b></span></div>
       </div>
     </a>
-    <a class="obj" href="#" data-type="prom">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <article class="obj" data-type="prom">
+      <div class="ph"><span>Фото пока нет</span></div>
       <div class="obj-body">
         <span class="obj-meta">Промышленность · Цимлянск · 2024</span>
         <h3>Элеватор, производственно-складской комплекс</h3>
@@ -150,9 +187,12 @@
         <p style="font-size:13.5px;color:var(--ink-2);margin-top:4px">Модернизация и усиление несущей инфраструктуры</p>
         <div class="obj-facts"><span>Объём <b>778 м³</b></span></div>
       </div>
-    </a>
-    <a class="obj" href="#" data-type="prom">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    </article>
+    <a class="obj" href="assets/objects/nevz/01.webp" id="nevz" data-type="prom"
+       data-project="nevz" data-photo-count="5" data-slide-count="5">
+      <div class="ph has-photos">
+        <img src="assets/objects/nevz/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Промышленность · Новочеркасск · 2025</span>
         <h3>Модернизация цеха НЭВЗ</h3>
@@ -161,8 +201,11 @@
         <div class="obj-facts"><span>Объём <b>751 м³</b></span></div>
       </div>
     </a>
-    <a class="obj" href="#" data-type="prom">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <a class="obj" href="assets/objects/brick-factory/01.webp" id="brick-factory" data-type="prom"
+       data-project="brick-factory" data-photo-count="5" data-slide-count="5">
+      <div class="ph has-photos">
+        <img src="assets/objects/brick-factory/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Промышленность · Шахты · 2024</span>
         <h3>Кирпичный завод, производственный комплекс</h3>
@@ -171,8 +214,11 @@
         <div class="obj-facts"><span>Объём <b>комплекс</b></span></div>
       </div>
     </a>
-    <a class="obj" href="#" data-type="sklad">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <a class="obj" href="assets/objects/logistics-terminal/01.webp" id="logistics-terminal" data-type="sklad"
+       data-project="logistics-terminal" data-photo-count="1" data-slide-count="1">
+      <div class="ph has-photos">
+        <img src="assets/objects/logistics-terminal/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Склад · Аксай · 2025</span>
         <h3>Логистический терминал, склад №2</h3>
@@ -181,8 +227,11 @@
         <div class="obj-facts"><span>Объём <b>1 774 м³</b></span></div>
       </div>
     </a>
-    <a class="obj" href="#" data-type="sklad">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <a class="obj" href="assets/objects/grain-storage/01.webp" id="grain-storage" data-type="sklad"
+       data-project="grain-storage" data-photo-count="3" data-slide-count="3">
+      <div class="ph has-photos">
+        <img src="assets/objects/grain-storage/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Склад · Чертковский р-н · 2025</span>
         <h3>Зерносклад базы сушки и переработки</h3>
@@ -191,8 +240,8 @@
         <div class="obj-facts"><span>Объём <b>1 412 м³</b></span></div>
       </div>
     </a>
-    <a class="obj" href="#" data-type="torg">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <article class="obj" data-type="torg">
+      <div class="ph"><span>Фото пока нет</span></div>
       <div class="obj-body">
         <span class="obj-meta">Торговое · Краснодар, Прикубанский округ · 2026</span>
         <h3>Торговый центр</h3>
@@ -200,9 +249,9 @@
         <p style="font-size:13.5px;color:var(--ink-2);margin-top:4px">Фундамент выполнен, работы продолжаются</p>
         <div class="obj-facts"><span>Объём <b>2 400 м³</b></span></div>
       </div>
-    </a>
-    <a class="obj" href="#" data-type="torg">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    </article>
+    <article class="obj" data-type="torg">
+      <div class="ph"><span>Фото пока нет</span></div>
       <div class="obj-body">
         <span class="obj-meta">Торговое · Ростов-на-Дону, ул. Горького · 2024</span>
         <h3>Торгово-коммерческие площади</h3>
@@ -210,9 +259,9 @@
         <p style="font-size:13.5px;color:var(--ink-2);margin-top:4px">Модернизация коммерческих площадей в плотной городской застройке</p>
         <div class="obj-facts"><span>Объём <b>комплекс</b></span></div>
       </div>
-    </a>
-    <a class="obj" href="#" data-type="kom">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    </article>
+    <article class="obj" data-type="kom">
+      <div class="ph"><span>Фото пока нет</span></div>
       <div class="obj-body">
         <span class="obj-meta">Коммерция · Краснодар, п. Индустриальный · 2026</span>
         <h3>Автосалон</h3>
@@ -220,9 +269,9 @@
         <p style="font-size:13.5px;color:var(--ink-2);margin-top:4px">Монолитные конструкции зданий литер 1 и литер 2</p>
         <div class="obj-facts"><span>Объём <b>2 231 м³</b></span></div>
       </div>
-    </a>
-    <a class="obj" href="#" data-type="gost">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    </article>
+    <article class="obj" data-type="gost">
+      <div class="ph"><span>Фото пока нет</span></div>
       <div class="obj-body">
         <span class="obj-meta">Гостиница · Агой, Туапсинский р-н · 2026</span>
         <h3>Гранд Отель Агой 5*</h3>
@@ -230,9 +279,9 @@
         <p style="font-size:13.5px;color:var(--ink-2);margin-top:4px">Монолитные конструкции гостиничного корпуса №1 секционного типа</p>
         <div class="obj-facts"><span>Объём <b>2 889 м³</b></span></div>
       </div>
-    </a>
-    <a class="obj" href="#" data-type="kom">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    </article>
+    <article class="obj" data-type="kom">
+      <div class="ph"><span>Фото пока нет</span></div>
       <div class="obj-body">
         <span class="obj-meta">Коммерция · Геленджик · 2025</span>
         <h3>«Геленджик Марина»</h3>
@@ -240,9 +289,12 @@
         <p style="font-size:13.5px;color:var(--ink-2);margin-top:4px">Монолитные конструкции многофункционального комплекса</p>
         <div class="obj-facts"><span>Объём <b>1 611 м³</b></span></div>
       </div>
-    </a>
-    <a class="obj" href="#" data-type="kom">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    </article>
+    <a class="obj" href="assets/objects/venezia/01.webp" id="venezia" data-type="kom"
+       data-project="venezia" data-photo-count="5" data-slide-count="5">
+      <div class="ph has-photos">
+        <img src="assets/objects/venezia/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Коммерция · Ростов-на-Дону · 2024</span>
         <h3>Кафе «Венеция», реконструкция</h3>
@@ -251,8 +303,11 @@
         <div class="obj-facts"><span>Объём <b>комплекс</b></span></div>
       </div>
     </a>
-    <a class="obj" href="#" data-type="infra">
-      <div class="ph"><span>Фото · 99-результат</span></div>
+    <a class="obj" href="assets/objects/sanitary-shield/01.webp" id="sanitary-shield" data-type="infra"
+       data-project="sanitary-shield" data-photo-count="2" data-slide-count="2">
+      <div class="ph has-photos">
+        <img src="assets/objects/sanitary-shield/01-preview.webp" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="obj-body">
         <span class="obj-meta">Инфраструктура · Ростов-на-Дону, ул. Волоколамская · 2023</span>
         <h3>Подпорные стены, «Санитарный щит страны»</h3>
@@ -263,6 +318,21 @@
     </a>
   </div>
 </section>
+
+<dialog class="project-gallery" aria-labelledby="project-gallery-title">
+  <div class="project-gallery-head">
+    <h2 class="project-gallery-title" id="project-gallery-title">Фотографии объекта</h2>
+    <button class="chip project-gallery-close" type="button" aria-label="Закрыть галерею" autofocus>×</button>
+  </div>
+  <div class="project-gallery-stage">
+    <img class="project-gallery-photo" alt="">
+  </div>
+  <div class="project-gallery-controls">
+    <button class="chip" type="button" data-step="-1" aria-label="Предыдущее фото">←</button>
+    <span class="project-gallery-counter" aria-live="polite"></span>
+    <button class="chip" type="button" data-step="1" aria-label="Следующее фото">→</button>
+  </div>
+</dialog>
 
 <footer><div class="wrap">
   <span>ООО «СК АЛЬЯНС» · ИНН 6165239962 · Ростов-на-Дону</span>
