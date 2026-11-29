@@ -1,3 +1,36 @@
+.objects .obj {
+  background: linear-gradient(150deg, rgb(169 215 211 / 16%), rgb(126 177 174 / 6%) 62%, rgb(134 189 182 / 9%));
+  border: 1px solid rgb(207 242 234 / 20%);
+  border-radius: 24px;
+  padding: 6px 6px 17px;
+  box-shadow: inset 0 1px 0 rgb(243 255 252 / 8%), 0 12px 30px rgb(4 16 21 / 22%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+}
+
+.objects a.obj {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+
+.objects a.obj:active { transform: scale(.988); }
+.objects a.obj:focus-visible { outline-offset: 4px; }
+.objects a.obj:hover h3 { text-decoration: none; }
+
+@media (hover: hover) {
+  .objects a.obj:hover {
+    border-color: rgb(221 249 243 / 33%);
+    box-shadow: inset 0 1px 0 rgb(243 255 252 / 14%), 0 14px 35px rgb(4 16 21 / 30%);
+  }
+}
+
+.objects .ph {
+  isolation: isolate;
+  border: 1px solid rgb(223 247 242 / 16%);
+  border-radius: 18px;
+}
+
+.objects .obj-body { padding-inline: 13px; }
 .ph.has-photos::after { content: none; }
 
 .ph.has-photos img {
@@ -6,27 +39,70 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
 }
 
 [data-project="hyatt"] .ph img { object-position: center 52%; }
 
+.ph.is-carousel,
+.project-gallery-stage { touch-action: pan-y pinch-zoom; }
+
+.ph.is-carousel { cursor: grab; -webkit-user-select: none; user-select: none; }
+.ph.is-carousel:active { cursor: grabbing; }
+
+.ph .cover-progress {
+  position: absolute;
+  z-index: 2;
+  bottom: 11px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 7px 9px;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 999px;
+  background: rgb(16 27 30 / 56%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+
+.cover-progress i {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 60%);
+  transition: width .3s ease, background .3s ease;
+}
+
+.cover-progress i.active { width: 12px; background: #fff; }
+
 .portfolio-playback {
   margin: 0 0 12px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  border-radius: 999px;
 }
 
 .project-gallery {
   width: min(1024px, calc(100% - 24px));
   max-width: none;
   max-height: calc(100dvh - 24px);
-  padding: 0;
-  background: var(--ground);
+  padding: 5px;
+  background: linear-gradient(155deg, rgb(76 105 108 / 95%), rgb(25 44 49 / 96%) 65%);
   color: var(--ink);
-  border: 1px solid var(--line-2);
+  border: 1px solid rgb(222 247 242 / 24%);
+  border-radius: 26px;
+  box-shadow: 0 26px 90px rgb(0 0 0 / 45%);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
 }
 
-.project-gallery::backdrop { background: rgb(0 0 0 / 82%); }
+.project-gallery::backdrop {
+  background: rgb(3 12 15 / 74%);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
 
 .project-gallery-head,
 .project-gallery-controls {
@@ -34,20 +110,27 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
-  background: var(--surface);
+  padding: 8px 12px;
 }
 
 .project-gallery-title { font-size: clamp(17px, 3vw, 24px); }
-.project-gallery .chip { min-width: 44px; min-height: 44px; padding: 6px 10px; }
+.project-gallery .chip { min-width: 44px; min-height: 44px; padding: 6px 10px; border-radius: 999px; }
 .project-gallery-close { font-size: 22px; }
 
 .project-gallery-stage {
   display: grid;
   place-items: center;
   height: min(68dvh, 680px);
-  background: var(--ground);
+  overflow: hidden;
+  border-radius: 17px;
+  background: rgb(10 24 29 / 78%);
 }
 
-.project-gallery-photo { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.project-gallery-photo { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; pointer-events: none; }
 .project-gallery-counter { margin-inline: auto; color: var(--ink-2); font-family: var(--f-mono); }
+
+@media (prefers-reduced-motion: reduce) {
+  .objects a.obj,
+  .cover-progress i { transition: none; }
+  .objects a.obj:active { transform: none; }
+}
