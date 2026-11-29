@@ -138,6 +138,7 @@ reducedMotion.addEventListener('change', event => {
 });
 
 const visibleCovers = new Set();
+let nextAutomaticTransition = 0;
 const coverObserver = new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (entry.isIntersecting) visibleCovers.add(entry.target);
@@ -145,7 +146,7 @@ const coverObserver = new IntersectionObserver(entries => {
   }
 }, {threshold: 0.2});
 
-projectCards.filter(card => Number(card.dataset.slideCount) > 1).forEach((card, index) => {
+projectCards.filter(card => Number(card.dataset.slideCount) > 1).forEach(card => {
   const cover = card.querySelector('.ph');
   const count = Number(card.dataset.slideCount);
   const progress = document.createElement('span');
@@ -198,7 +199,11 @@ projectCards.filter(card => Number(card.dataset.slideCount) > 1).forEach((card, 
     incoming.src = photoUrl(card, nextPosition, true);
     try {
       await incoming.decode();
-      if (automatic && !canPlay()) return;
+      if (automatic) {
+        const now = performance.now();
+        if (!canPlay() || now < nextAutomaticTransition) return;
+        nextAutomaticTransition = now + 1450;
+      }
       cover.insertBefore(incoming, progress);
       if (!reducedMotion.matches && incoming.animate) {
         const direction = Math.sign(step);
@@ -244,7 +249,19 @@ projectCards.filter(card => Number(card.dataset.slideCount) > 1).forEach((card, 
     manualUntil = performance.now() + 12000;
     moveCover(step);
   });
-  setInterval(() => {
-    if (canPlay() && failures < count) moveCover(1 + failures, true);
-  }, 6500 + (index % 5) * 530);
+  function scheduleAutomatic(delay) {
+    setTimeout(() => {
+      if (!changing && canPlay() && failures < count) {
+        const wait = nextAutomaticTransition - performance.now();
+        if (wait > 0) {
+          scheduleAutomatic(wait + 140 + Math.random() * 320);
+          return;
+        }
+        moveCover(1 + failures, true);
+      }
+      scheduleAutomatic(5700 + Math.random() * 3400);
+    }, delay);
+  }
+
+  scheduleAutomatic(3800 + Math.random() * 4400);
 });
