@@ -22,6 +22,7 @@
   --gutter:clamp(20px,5vw,60px);
   --header-height:92px;
   --glass-fill:linear-gradient(150deg, rgb(221 250 245 / 7%), rgb(180 229 225 / 1%) 60%, rgb(194 237 233 / 3%));
+  --glass-feature:linear-gradient(150deg, rgb(221 250 245 / 12%), rgb(180 229 225 / 2%) 60%, rgb(194 237 233 / 5%));
   --glass-edge:color-mix(in srgb, var(--ink) 15%, transparent);
   --glass-rim:inset 0 1px 0 rgb(243 255 252 / 14%);
   --glass-popover:color-mix(in srgb, var(--ground) 78%, transparent);
@@ -102,12 +103,12 @@ header::before{
   backdrop-filter:blur(22px) saturate(145%);
 }
 header .wrap{display:flex;align-items:center;gap:clamp(12px,2vw,26px);height:var(--header-height)}
-.brand{display:flex;align-items:center;gap:10px;flex:none;user-select:none}
+.brand{position:relative;display:flex;align-items:center;gap:10px;flex:none;user-select:none}
 .brand-logo{display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:14px;background:transparent;cursor:pointer;color:inherit}
 .brand-logo,.brand .nm,.burger{-webkit-tap-highlight-color:transparent}
 .brand-logo:disabled{cursor:default}
 .brand-logo:active:not(:disabled){transform:scale(.96)}
-.brand-logo canvas{width:80px;height:80px;display:block}
+.brand-logo canvas{width:80px;height:80px;display:block;pointer-events:none}
 .brand-logo:not(.is-ready) canvas{background:url("logo-static.svg") center/contain no-repeat;filter:brightness(0) invert(.9)}
 .brand .nm{font-size:27px;font-weight:600;letter-spacing:-.035em;white-space:nowrap;display:flex;align-items:center;
   min-height:44px;border-radius:8px}
@@ -117,7 +118,7 @@ header .wrap{display:flex;align-items:center;gap:clamp(12px,2vw,26px);height:var
 .brand .nm b.on{opacity:1;transform:none}
 .brand .nm b.sp{width:.3em}
 .brand .nm b.hi{color:var(--slate)}
-@media (prefers-reduced-motion:reduce){.brand .nm b{opacity:1;transform:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.brand .nm:not(.is-replaying) b{opacity:1;transform:none;transition:none}}
 nav{display:flex;gap:clamp(14px,1.6vw,24px);margin-left:auto;font-size:14.5px;color:var(--ink-2);white-space:nowrap}
 nav a:hover{color:var(--ink)}
 nav a.cur{color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:2px}
@@ -167,7 +168,18 @@ nav a.cur{color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:2px
 }
 
 /* герой */
-.hero{padding-top:clamp(48px,7vw,92px);padding-bottom:clamp(30px,4vw,48px)}
+.hero.wrap{
+  width:calc(100% - 2 * var(--gutter));
+  max-width:calc(var(--page) - 2 * var(--gutter));
+  margin:clamp(16px,2.5vw,34px) auto clamp(18px,3vw,36px);
+  padding:clamp(30px,5.6vw,76px) clamp(19px,4vw,52px) clamp(28px,4.2vw,50px);
+  border:1px solid var(--glass-edge);
+  border-radius:clamp(22px,3vw,34px);
+  background:var(--glass-feature);
+  box-shadow:var(--glass-rim),0 14px 38px rgb(4 16 21 / 12%);
+  -webkit-backdrop-filter:blur(9px) saturate(125%);
+  backdrop-filter:blur(9px) saturate(125%);
+}
 .hero h1{margin-top:18px;max-width:17ch}
 .hero .lead{font-size:clamp(16px,1.5vw,18.5px);color:var(--ink-2);max-width:46ch;margin-top:22px}
 .hero-cta{display:flex;gap:12px;margin-top:32px;flex-wrap:wrap}
@@ -221,7 +233,7 @@ section{padding-block:clamp(48px,6vw,80px)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
 .chip{font-size:13.5px;padding:7px 14px;border:1px solid var(--glass-edge);border-radius:999px;
   background:var(--glass-fill);box-shadow:var(--glass-rim);color:var(--ink-2);cursor:pointer;font-family:var(--f)}
-.chip:hover{background:var(--surface-2)}
+.chip:hover{background:var(--glass-feature)}
 .chip.on{background:color-mix(in srgb,var(--ink) 84%,transparent);color:var(--ground);border-color:var(--ink)}
 .count-line{font-family:var(--f-mono);font-size:12px;color:var(--ink-3);margin-bottom:18px;letter-spacing:.05em}
 
@@ -346,19 +358,19 @@ a:focus-visible,.chip:focus-visible,.brand-logo:focus-visible,.burger:focus-visi
 .copt{font-family:var(--f);text-align:left;padding:12px 12px 13px;cursor:pointer;
   border:1px solid var(--glass-edge);border-radius:15px;background:var(--glass-fill);color:var(--ink);
   transition:background .16s,border-color .16s,color .16s}
-.copt:hover{background:var(--surface-2)}
+.copt:hover{background:var(--glass-feature)}
 .copt b{display:block;margin-top:8px;font-size:14px;font-weight:500;line-height:1.3}
-.copt.on{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.copt.on{background:color-mix(in srgb,var(--ink) 88%,transparent);color:var(--ground);border-color:var(--ink)}
 
 /* — шаг 2: конструкции — */
 .cworks{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin-top:16px}
 .cwork{display:block;text-align:left;padding:12px 12px 13px;cursor:pointer;
   border:1px solid var(--glass-edge);border-radius:15px;background:var(--glass-fill);color:var(--ink);
   transition:background .16s,border-color .16s,color .16s}
-.cwork:hover{background:var(--surface-2)}
+.cwork:hover{background:var(--glass-feature)}
 .cwork b{display:block;margin-top:8px;font-size:13.5px;font-weight:500;line-height:1.3}
 .cwork em{display:block;margin-top:3px;font-style:normal;font-family:var(--f-mono);font-size:11px;color:var(--ink-3)}
-.cwork.on{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.cwork.on{background:color-mix(in srgb,var(--ink) 88%,transparent);color:var(--ground);border-color:var(--ink)}
 .cwork.on em{color:var(--ground);opacity:.7}
 
 /* — шаг 3: объёмы — */
@@ -376,8 +388,8 @@ a:focus-visible,.chip:focus-visible,.brand-logo:focus-visible,.burger:focus-visi
 .cadd{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:16px}
 .cchk{display:flex;align-items:center;gap:11px;padding:13px 15px;cursor:pointer;
   border:1px solid var(--glass-edge);border-radius:14px;background:var(--glass-fill);transition:background .16s,border-color .16s}
-.cchk:hover{background:var(--surface-2)}
-.cchk.on{border-color:var(--slate);background:var(--surface-2)}
+.cchk:hover{background:var(--glass-feature)}
+.cchk.on{border-color:var(--slate);background:var(--glass-feature)}
 .cchk input{width:17px;height:17px;accent-color:var(--slate);flex:none;margin:0}
 .cchk-n{flex:1;font-size:14.5px}
 

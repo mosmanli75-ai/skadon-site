@@ -80,6 +80,25 @@
 
 .cover-progress i.active { width: 12px; background: #fff; }
 
+.ph .render-label,
+.project-gallery .render-label {
+  position: absolute;
+  z-index: 3;
+  inset: 10px 10px auto auto;
+  margin: 0;
+  padding: 5px 9px;
+  border: 1px solid rgb(255 255 255 / 29%);
+  border-radius: 999px;
+  background: rgb(9 24 27 / 73%);
+  color: #fff;
+  font: 11px var(--f);
+  letter-spacing: normal;
+  text-transform: none;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
 .portfolio-playback {
   margin: 0 0 12px;
   border-radius: 999px;
@@ -119,6 +138,7 @@
 .project-gallery-close { font-size: 22px; }
 
 .project-gallery-stage {
+  position: relative;
   display: grid;
   place-items: center;
   height: min(68dvh, 680px);
