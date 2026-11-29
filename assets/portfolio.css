@@ -1,5 +1,5 @@
 .objects .obj {
-  background: linear-gradient(150deg, rgb(221 250 245 / 7%), rgb(180 229 225 / 1%) 60%, rgb(194 237 233 / 3%));
+  background: var(--glass-fill);
   border: 1px solid rgb(219 246 242 / 14%);
   border-radius: 24px;
   padding: 6px 6px 17px;
@@ -90,7 +90,7 @@
   max-width: none;
   max-height: calc(100dvh - 24px);
   padding: 5px;
-  background: linear-gradient(155deg, rgb(76 105 108 / 95%), rgb(25 44 49 / 96%) 65%);
+  background: var(--glass-fill), var(--glass-popover);
   color: var(--ink);
   border: 1px solid rgb(222 247 242 / 24%);
   border-radius: 26px;
