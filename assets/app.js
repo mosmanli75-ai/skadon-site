@@ -111,6 +111,9 @@ document.addEventListener('DOMContentLoaded',function(){
   }
   btn.addEventListener('click',function(){ setMenuOpen(!panel.classList.contains('on')); });
   panel.addEventListener('click',function(e){ if(e.target.closest('a')) setMenuOpen(false); });
+  document.addEventListener('click',function(e){
+    if(!head.parentElement.contains(e.target)) setMenuOpen(false);
+  });
   head.parentElement.addEventListener('keydown',function(e){
     if(e.key==='Escape' && panel.classList.contains('on')){
       setMenuOpen(false);
@@ -123,13 +126,16 @@ document.addEventListener('DOMContentLoaded',function(){
 var replayText=null;
 (function(){
   const nm=document.getElementById('nm'); if(!nm) return;
-  const TEXT='TesseracT Group';
+  const TEXT=nm.textContent.trim();
   const letters=[].map.call(TEXT,function(ch,i){
     const b=document.createElement('b');
-    if(ch===' '){b.className='sp';b.innerHTML='&nbsp;';}
-    else{b.textContent=ch; if(i===8) b.className='hi';}
-    nm.appendChild(b); return b;
+    b.textContent=ch===' '?'\u00a0':ch;
+    b.setAttribute('aria-hidden','true');
+    if(ch===' ') b.className='sp';
+    if(i===8) b.className='hi';
+    return b;
   });
+  nm.replaceChildren(...letters);
   let timers=[];
   replayText=function(){
     timers.forEach(clearTimeout); timers=[];
@@ -144,7 +150,10 @@ var replayText=null;
 /* ═══ логотип ═══ */
 (function(){
   const cv=document.getElementById('logo'); if(!cv) return;
+  const button=document.getElementById('brand-logo');
+  const motion=window.matchMedia('(prefers-reduced-motion:reduce)');
   const g=cv.getContext('2d',{alpha:true}), DPR=Math.min(2,window.devicePixelRatio||1);
+  if(!g) return;
   let SIZE=112;
   const adj=[]; for(let v=0;v<16;v++) adj[v]=[0,1,2,3].map(function(k){return v^(1<<k)});
   const CIRC=(function(){const used={},st=[0],out=[];
@@ -179,9 +188,7 @@ var replayText=null;
   function rgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c}).join('');
     return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
   let start=null,running=false,raf=0;
-  function frame(now){
-    if(start===null) start=now;
-    let p=(now-start)/DUR; if(p>=1){p=1;running=false;}
+  function draw(p){
     const pr=project(ease(p),SCALE),P=pr.P,K=pr.K;
     let kmin=1e9,kmax=-1e9;
     for(let i=0;i<16;i++){if(K[i]<kmin)kmin=K[i];if(K[i]>kmax)kmax=K[i];}
@@ -198,27 +205,51 @@ var replayText=null;
       g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
     }
     g.restore(); g.globalAlpha=1;
+    button.classList.add('is-ready');
+  }
+  function frame(now){
+    if(start===null) start=now;
+    const p=Math.min(1,(now-start)/DUR);
+    running=p<1;
+    draw(p);
     if(running) raf=requestAnimationFrame(frame);
   }
   let COL={ink:[0,0,0],slate:[0,0,0]};
-  function spin(){cancelAnimationFrame(raf);fit();COL={ink:rgb(cssv('--ink')),slate:rgb(cssv('--slate'))};start=null;running=true;raf=requestAnimationFrame(frame)}
-  if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){
-    fit(); COL={ink:rgb(cssv('--ink')),slate:rgb(cssv('--slate'))}; const pr=project(1,SCALE);
-    g.save();g.translate(SIZE/2,SIZE/2);g.strokeStyle=cssv('--ink');g.lineWidth=1.5;
-    for(let i=0;i<NSEG;i++){const a=pr.P[CIRC[i]],b=pr.P[CIRC[i+1]];
-      g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();}
-    g.restore();
-  } else {
-    requestAnimationFrame(function(){requestAnimationFrame(spin)});
-    const br=document.getElementById('brand');
-    if(br) br.addEventListener('click',function(e){
-      if(e.target.closest('a')) return;
-      if(replayText) replayText();
-      if(!running) spin();
-    });
-    let rz; window.addEventListener('resize',function(){clearTimeout(rz);
-      rz=setTimeout(function(){if(!running) fit()},200)});
+  function prepare(){
+    fit();
+    COL={ink:rgb(cssv('--ink')),slate:rgb(cssv('--slate'))};
   }
+  function spin(){
+    cancelAnimationFrame(raf);
+    prepare();
+    start=null;
+    running=true;
+    draw(0);
+    raf=requestAnimationFrame(frame);
+  }
+  function syncMotion(){
+    button.disabled=motion.matches;
+    if(motion.matches){
+      cancelAnimationFrame(raf);
+      running=false;
+      prepare();
+      draw(1);
+    }else spin();
+  }
+  button.addEventListener('click',function(){
+    if(replayText) replayText();
+    spin();
+  });
+  motion.addEventListener('change',syncMotion);
+  syncMotion();
+  let rz;
+  window.addEventListener('resize',function(){
+    clearTimeout(rz);
+    rz=setTimeout(function(){
+      prepare();
+      if(!running) draw(1);
+    },160);
+  });
 })();
 
 /* ═══ появление + счётчики ═══ */

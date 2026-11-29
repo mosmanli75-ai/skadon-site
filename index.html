@@ -19,9 +19,9 @@
 <link rel="alternate icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/masks.css?v=1121b">
-<link rel="stylesheet" href="assets/style.css?v=1130b">
-<script src="assets/app.js?v=1130b" defer></script>
-<link rel="stylesheet" href="assets/portfolio.css?v=1130c">
+<link rel="stylesheet" href="assets/style.css?v=1130d">
+<script src="assets/app.js?v=1130d" defer></script>
+<link rel="stylesheet" href="assets/portfolio.css?v=1130d">
 <script src="assets/portfolio.js?v=1130b" defer></script>
 </head>
 <body>
@@ -29,9 +29,11 @@
 
 <header>
   <div class="wrap">
-    <div class="brand" id="brand" title="Нажми — перезапустить">
-      <canvas id="logo" width="112" height="112"></canvas>
-      <span class="nm" id="nm"></span>
+    <div class="brand">
+      <button class="brand-logo" id="brand-logo" type="button" aria-label="Повторить анимацию логотипа и надписи" disabled>
+        <canvas id="logo" width="112" height="112" aria-hidden="true"></canvas>
+      </button>
+      <a class="nm" id="nm" href="/" aria-label="TesseracT Group — главная">TesseracT Group</a>
     </div>
     <nav>
       <a href="index.html" class="cur">Главная</a>
