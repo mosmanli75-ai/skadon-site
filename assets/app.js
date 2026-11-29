@@ -139,21 +139,26 @@ var replayText=null;
   let timers=[];
   replayText=function(){
     timers.forEach(clearTimeout); timers=[];
+    nm.classList.add('is-replaying');
     letters.forEach(function(b){b.classList.remove('on')});
     timers.push(setTimeout(function(){
       letters.forEach(function(b,i){ timers.push(setTimeout(function(){b.classList.add('on')},i*70)); });
+      timers.push(setTimeout(function(){nm.classList.remove('is-replaying')},letters.length*70+480));
     },400));
   };
-  replayText();
 })();
 
 /* ═══ логотип ═══ */
 (function(){
   const cv=document.getElementById('logo'); if(!cv) return;
   const button=document.getElementById('brand-logo');
+  const home=document.getElementById('nm');
   const motion=window.matchMedia('(prefers-reduced-motion:reduce)');
   const g=cv.getContext('2d',{alpha:true}), DPR=Math.min(2,window.devicePixelRatio||1);
-  if(!g) return;
+  if(!g){
+    if(home) home.querySelectorAll('b').forEach(letter=>letter.classList.add('on'));
+    return;
+  }
   let SIZE=112;
   const adj=[]; for(let v=0;v<16;v++) adj[v]=[0,1,2,3].map(function(k){return v^(1<<k)});
   const CIRC=(function(){const used={},st=[0],out=[];
@@ -182,7 +187,7 @@ var replayText=null;
   for(let i=0;i<=360;i++){const pr=project(ease(i/360),1);
     for(let k=0;k<16;k++){const r=Math.hypot(pr.P[k][0],pr.P[k][1]); if(r>maxR)maxR=r;}}
   let SCALE=1;
-  function fit(){SIZE=Math.round(cv.getBoundingClientRect().width||112);
+  function fit(){SIZE=cv.clientWidth||112;
     cv.width=SIZE*DPR;cv.height=SIZE*DPR;g.setTransform(DPR,0,0,DPR,0,0);SCALE=(SIZE/2-4)/maxR;}
   function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
   function rgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c}).join('');
@@ -227,21 +232,48 @@ var replayText=null;
     draw(0);
     raf=requestAnimationFrame(frame);
   }
+  function replayBrand(){
+    if(replayText) replayText();
+    spin();
+  }
+  const replayKey='skadon.brand.replay-home';
+  function requestedHomeReplay(){
+    if(!home || location.pathname!==home.pathname) return false;
+    try{
+      const requested=sessionStorage.getItem(replayKey)==='1';
+      sessionStorage.removeItem(replayKey);
+      return requested;
+    }catch{
+      return false;
+    }
+  }
   function syncMotion(){
-    button.disabled=motion.matches;
     if(motion.matches){
       cancelAnimationFrame(raf);
       running=false;
       prepare();
       draw(1);
-    }else spin();
+    }else replayBrand();
   }
-  button.addEventListener('click',function(){
-    if(replayText) replayText();
-    spin();
+  button.disabled=false;
+  button.addEventListener('click',replayBrand);
+  if(home) home.addEventListener('click',function(event){
+    if(event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if(location.pathname===home.pathname){
+      event.preventDefault();
+      if(location.href!==home.href) history.replaceState(history.state,'',home.href);
+      window.scrollTo(0,0);
+      replayBrand();
+    }else{
+      try{ sessionStorage.setItem(replayKey,'1'); }catch{}
+    }
   });
+  window.addEventListener('pageshow',function(event){
+    if(event.persisted && requestedHomeReplay()) replayBrand();
+  });
+  if(requestedHomeReplay()) replayBrand();
+  else syncMotion();
   motion.addEventListener('change',syncMotion);
-  syncMotion();
   let rz;
   window.addEventListener('resize',function(){
     clearTimeout(rz);

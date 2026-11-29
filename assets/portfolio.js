@@ -9,6 +9,21 @@ const close = gallery.querySelector('.project-gallery-close');
 const slideshow = document.querySelector('.portfolio-playback');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+function renderLabel() {
+  const label = document.createElement('span');
+  label.className = 'render-label';
+  label.textContent = 'Визуализация проекта';
+  label.hidden = true;
+  return label;
+}
+
+const galleryLabel = renderLabel();
+photo.parentElement.append(galleryLabel);
+
+function isRender(card, position) {
+  return card.dataset.renderFrames?.split(' ').includes(String(position + 1)) ?? false;
+}
+
 function photoUrl(card, position, preview = false) {
   const number = String(position + 1).padStart(2, '0');
   return `assets/objects/${card.dataset.project}/${number}${preview ? '-preview' : ''}.webp`;
@@ -24,7 +39,9 @@ function showPhoto(position, direction = 0) {
   galleryPosition = (position + count) % count;
   const number = galleryPosition + 1;
   const coverDescription = galleryPosition === 0 && openCard.dataset.coverAlt;
-  photo.alt = coverDescription || `${title.textContent} — фото ${number}`;
+  const rendering = isRender(openCard, galleryPosition);
+  galleryLabel.hidden = !rendering;
+  photo.alt = rendering ? `${title.textContent} — визуализация проекта` : coverDescription || `${title.textContent} — фото ${number}`;
   photo.src = photoUrl(openCard, galleryPosition);
   counter.textContent = `${number} из ${count}`;
   if (direction && !reducedMotion.matches) {
@@ -149,6 +166,8 @@ const coverObserver = new IntersectionObserver(entries => {
 projectCards.filter(card => Number(card.dataset.slideCount) > 1).forEach(card => {
   const cover = card.querySelector('.ph');
   const count = Number(card.dataset.slideCount);
+  const label = card.dataset.renderFrames ? renderLabel() : null;
+  if (label) cover.append(label);
   const progress = document.createElement('span');
   progress.className = 'cover-progress';
   progress.setAttribute('aria-hidden', 'true');
@@ -205,6 +224,7 @@ projectCards.filter(card => Number(card.dataset.slideCount) > 1).forEach(card =>
         nextAutomaticTransition = now + 1450;
       }
       cover.insertBefore(incoming, progress);
+      if (label) label.hidden = !(isRender(card, position) || isRender(card, nextPosition));
       if (!reducedMotion.matches && incoming.animate) {
         const direction = Math.sign(step);
         await incoming.animate([
@@ -223,6 +243,7 @@ projectCards.filter(card => Number(card.dataset.slideCount) > 1).forEach(card =>
       incoming.remove();
       failures++;
     } finally {
+      if (label) label.hidden = !isRender(card, position);
       changing = false;
       if (pendingStep) {
         const step = pendingStep;
