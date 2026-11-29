@@ -91,23 +91,32 @@ document.addEventListener('DOMContentLoaded',function(){
   const head=document.querySelector('header .wrap'), nav=document.querySelector('header nav');
   if(!head||!nav) return;
   const btn=document.createElement('button');
-  btn.className='burger'; btn.setAttribute('aria-label','Меню'); btn.setAttribute('aria-expanded','false');
+  btn.className='burger'; btn.type='button'; btn.setAttribute('aria-label','Меню'); btn.setAttribute('aria-expanded','false');
   btn.innerHTML='<i></i><i></i><i></i>';
   const cta=head.querySelector(':scope > .btn');
   head.insertBefore(btn, cta||null);
 
   const panel=document.createElement('div');
+  panel.id='mobile-menu';
   panel.className='mnav';
+  btn.setAttribute('aria-controls',panel.id);
   nav.querySelectorAll('a').forEach(function(a){ panel.appendChild(a.cloneNode(true)); });
   if(cta){ const c=cta.cloneNode(true); c.classList.add('btn'); panel.appendChild(c); }
   document.querySelector('header').appendChild(panel);
 
-  btn.addEventListener('click',function(){
-    const on=panel.classList.toggle('on');
+  function setMenuOpen(on){
+    panel.classList.toggle('on',on);
     btn.classList.toggle('on',on);
     btn.setAttribute('aria-expanded',on?'true':'false');
+  }
+  btn.addEventListener('click',function(){ setMenuOpen(!panel.classList.contains('on')); });
+  panel.addEventListener('click',function(e){ if(e.target.closest('a')) setMenuOpen(false); });
+  head.parentElement.addEventListener('keydown',function(e){
+    if(e.key==='Escape' && panel.classList.contains('on')){
+      setMenuOpen(false);
+      btn.focus();
+    }
   });
-  panel.addEventListener('click',function(e){ if(e.target.tagName==='A'){ panel.classList.remove('on'); btn.classList.remove('on'); } });
 })();
 
 /* ═══ надпись ═══ */
@@ -229,15 +238,15 @@ var replayText=null;
         e.target.querySelectorAll('[data-count]').forEach(count);
       }
     });
-  },{threshold:.12});
+  },{threshold:0,rootMargin:'0px 0px -24px'});
   document.querySelectorAll('.rise').forEach(function(el){io.observe(el)});
   const h=document.querySelector('.hero'); if(h) h.classList.add('in');
 })();
 
 /* ═══ фильтры объектов ═══ */
 (function(){
-  const chips=document.querySelectorAll('.chip'); if(!chips.length) return;
-  const cards=document.querySelectorAll('[data-type]');
+  const chips=document.querySelectorAll('.filters [data-filter]'); if(!chips.length) return;
+  const cards=document.querySelectorAll('.objects [data-type]');
   const line=document.getElementById('countLine');
   function apply(t){
     let n=0;

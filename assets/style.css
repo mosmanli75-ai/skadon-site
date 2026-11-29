@@ -124,9 +124,10 @@ nav a.cur{color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:2px
 @media(max-width:1120px){nav{display:none}.burger{display:block}header .wrap>.btn{display:none}}
 @media(max-width:620px){.brand canvas{width:66px;height:66px}.brand .nm{font-size:19px}header .wrap{height:86px}}
 
-.rise{opacity:0;transform:translateY(14px);transition:opacity .7s cubic-bezier(.2,.7,.3,1),transform .7s cubic-bezier(.2,.7,.3,1)}
-.rise.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.rise{opacity:1;transform:none;transition:none}}
+@media (prefers-reduced-motion:no-preference){
+  .rise.in{animation:section-rise .65s cubic-bezier(.2,.7,.3,1)}
+  @keyframes section-rise{from{opacity:.74;transform:translateY(8px)}}
+}
 
 /* герой */
 .hero{padding-top:clamp(48px,7vw,92px);padding-bottom:clamp(30px,4vw,48px)}
