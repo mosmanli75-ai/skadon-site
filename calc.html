@@ -20,7 +20,7 @@
 <script src="assets/calc-data.js?v=1121b"></script>
 <script src="assets/calc-icons.js?v=1121b"></script>
 <script src="assets/app.js?v=1130e" defer></script>
-<script src="assets/calc.js?v=1130f" defer></script>
+<script src="assets/calc.js?v=1130g" defer></script>
 </head>
 <body>
 <div class="page">
@@ -103,10 +103,10 @@
 
   <div class="project-upload">
     <h2>Проектный файл</h2>
-    <p id="project-file-help">Приложите проект в PDF до 25 МБ для передачи на распознавание в «Разум TesseracT».</p>
+    <p id="project-file-help">Загрузите PDF, фото (JPEG, PNG, WebP, HEIC), документ Word или таблицу Excel до 25 МБ для распознавания в «Разуме TesseracT».</p>
     <form id="project-upload-form" hidden>
-      <label for="project-file">Выбрать PDF</label>
-      <input id="project-file" type="file" accept=".pdf,application/pdf" aria-describedby="project-file-help" required>
+      <label for="project-file">Выбрать файл</label>
+      <input id="project-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx" aria-describedby="project-file-help" required>
       <button class="btn btn-ghost" type="submit">Отправить на распознавание</button>
     </form>
     <p id="project-upload-status" role="status">Проверяем доступность загрузки…</p>

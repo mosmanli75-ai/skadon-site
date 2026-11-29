@@ -13,7 +13,10 @@ PrivateTmp=yes
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
-MemoryMax=128M
+StateDirectory=skadon-upload
+StateDirectoryMode=0700
+UMask=0077
+MemoryMax=200M
 TasksMax=32
 
 [Install]
