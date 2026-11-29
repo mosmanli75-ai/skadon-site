@@ -1,0 +1,20 @@
+[Unit]
+Description=skadon.ru project PDF intake
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+EnvironmentFile=-/etc/skadon-upload.env
+ExecStart=/usr/bin/python3 /opt/skadon/project_upload.py
+Restart=on-failure
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+MemoryMax=128M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target

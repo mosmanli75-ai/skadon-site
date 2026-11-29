@@ -129,6 +129,12 @@ nav a.cur{color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:2px
 .btn-solid:hover{background:color-mix(in srgb,var(--slate) 88%,transparent)}
 .btn-ghost{border-color:var(--glass-edge);color:var(--ink);background:var(--glass-fill);box-shadow:var(--glass-rim)}
 .btn-ghost:hover{border-color:var(--ink-2)}
+.btn-header{
+  color:var(--ink);border-color:var(--glass-edge);background:var(--glass-fill);
+  box-shadow:var(--glass-rim),0 3px 12px rgb(4 16 21 / 12%);
+  -webkit-backdrop-filter:blur(8px) saturate(140%);backdrop-filter:blur(8px) saturate(140%);
+}
+.btn-header:hover,.btn-header:focus-visible{background:var(--glass-feature);border-color:var(--slate-2)}
 .btn-sm{padding:9px 16px;font-size:13.5px}
 .burger{display:none;margin-left:auto;width:46px;height:46px;flex:none;cursor:pointer;
   border:1px solid var(--glass-edge);background:var(--glass-fill);box-shadow:var(--glass-rim);
@@ -145,8 +151,8 @@ nav a.cur{color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:2px
   box-shadow:var(--glass-rim),0 16px 38px rgb(4 16 21 / 28%);padding:6px 18px 14px;flex-direction:column;
   -webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%)}
 .mnav a{padding:15px 0;border-bottom:1px solid var(--line);font-size:17px}
-.mnav a:last-of-type{border-bottom:0}
-.mnav .btn{margin-top:14px;width:100%}
+.mnav a:last-of-type:not(.btn){border-bottom:0}
+.mnav .btn{margin-top:14px;width:100%;border:1px solid var(--glass-edge);padding:9px 16px}
 @media (max-width:1120px){
   header nav,header .wrap>.btn{display:none}
   .burger{display:block}
@@ -258,11 +264,11 @@ section{padding-block:clamp(48px,6vw,80px)}
   .res{border-right:0;border-bottom:1px solid var(--line)}.res:last-child{border-bottom:0}}
 
 /* группа компаний */
-.group{display:grid;border:1px solid var(--glass-edge);border-radius:22px;overflow:hidden}
+.group{display:grid;gap:10px}
 .grow{padding:22px clamp(18px,2.4vw,28px);display:grid;
-  grid-template-columns:minmax(190px,1.1fr) 2fr 168px;gap:20px;align-items:baseline}
-.grow + .grow{border-top:1px solid var(--line)}
-a.grow:hover{background:var(--glass-fill)}
+  grid-template-columns:minmax(190px,1.1fr) 2fr 168px;gap:20px;align-items:baseline;
+  border:1px solid var(--glass-edge);border-radius:18px}
+a.grow:hover,a.grow:focus-visible{background:var(--glass-feature);border-color:var(--slate-2)}
 .grow strong{font-size:17px;font-weight:600;letter-spacing:-.02em}
 .grow p{color:var(--ink-2);font-size:14.5px}
 .grow .m{font-family:var(--f-mono);font-size:12px;color:var(--ink-3);letter-spacing:.05em;text-align:right}
@@ -395,11 +401,38 @@ a:focus-visible,.chip:focus-visible,.brand-logo:focus-visible,.burger:focus-visi
 
 /* — шаг 5 — */
 .crow{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px;max-width:640px}
-.cfield{display:flex;flex-direction:column;gap:7px}
-.cfield>span{font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.cfield select,.cfield input{font-family:var(--f);font-size:15px;color:var(--ink);
-  padding:12px 13px;border:1px solid var(--glass-edge);border-radius:12px;background:var(--glass-fill)}
-.cfield select:focus,.cfield input:focus{outline:none;border-color:var(--slate-2)}
+.cfield{display:flex;min-width:0;flex-direction:column;gap:7px}
+.cfield>label{font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.cfield select,.cselect-button{font:15px/1.4 var(--f);color:var(--ink);width:100%;min-height:46px;
+  padding:11px 40px 11px 14px;border:1px solid var(--glass-edge);border-radius:12px;background:var(--glass-fill)}
+.cselect{position:relative}
+.cselect.is-open{z-index:5}
+.cselect-button{position:relative;text-align:left;cursor:pointer;box-shadow:var(--glass-rim);
+  -webkit-tap-highlight-color:transparent}
+.cselect-button[aria-expanded="true"]{background:var(--glass-feature);border-color:var(--slate-2)}
+.cselect-button span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cselect-button::after{content:"";position:absolute;inset-inline-end:17px;top:50%;width:7px;height:7px;
+  border:solid var(--ink-2);border-width:0 1.5px 1.5px 0;transform:translateY(-68%) rotate(45deg)}
+.cselect-button[aria-expanded="true"]::after{transform:translateY(-30%) rotate(225deg)}
+.cselect-button:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+.cselect-list{position:absolute;inset:calc(100% + 5px) 0 auto;max-height:min(248px,42vh);overflow:auto;
+  overscroll-behavior:contain;margin:0;padding:5px;list-style:none;color:var(--ink);font:15px/1.35 var(--f);
+  border:1px solid var(--glass-edge);border-radius:14px;background:var(--glass-fill),var(--glass-popover);
+  box-shadow:var(--glass-rim),0 10px 26px rgb(4 16 21 / 26%);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%)}
+.cselect-list li{cursor:pointer;padding:10px 8px;border-radius:9px;-webkit-tap-highlight-color:transparent}
+.cselect-list li[aria-selected="true"]{color:var(--slate)}
+.cselect-list li:hover,.cselect-list li:focus{background:var(--glass-feature);outline:none}
+
+.project-upload{margin-top:14px;padding:clamp(17px,3vw,26px);border:1px solid var(--glass-edge);border-radius:20px}
+.project-upload h2{font-size:clamp(19px,2.5vw,24px)}
+.project-upload p{color:var(--ink-2);margin-top:8px;font-size:14px}
+.project-upload form:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.project-upload label{font-size:14px}
+.project-upload input{max-width:100%;min-width:0;color:var(--ink);font:inherit}
+.project-upload input::file-selector-button{margin-inline-end:8px;padding:7px 10px;color:var(--ink);
+  border:1px solid var(--glass-edge);border-radius:999px;background:var(--glass-feature);cursor:pointer;font:inherit}
+.project-upload button:disabled{opacity:.6;cursor:wait}
 
 /* — результат — */
 .cempty{margin-top:34px;padding:30px;border:1px dashed var(--glass-edge);border-radius:22px;
@@ -408,7 +441,7 @@ a:focus-visible,.chip:focus-visible,.brand-logo:focus-visible,.burger:focus-visi
   border:1px solid var(--glass-edge);border-radius:22px;overflow:hidden;margin-top:34px}
 .cres>div{padding:clamp(20px,3vw,30px)}
 .cres-side{background:var(--glass-fill);border-inline-start:1px solid var(--line)}
-.figures,.cta,footer,.calc,.group,.tiles,.tbl-wrap,.phone,.cempty,.cres,.d-gal,.d-hero-ph{
+.figures,.cta,footer,.calc,.grow,.tiles,.tbl-wrap,.phone,.cempty,.cres,.d-gal,.d-hero-ph,.project-upload{
   background:var(--glass-fill);
   box-shadow:var(--glass-rim);
   -webkit-backdrop-filter:blur(7px) saturate(125%);
