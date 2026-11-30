@@ -32,6 +32,7 @@ for (const form of siteLeadForms) {
       } else if (response.status === 202 && (await response.json()).ok) {
         form.reset();
         status.textContent = 'Заявка получена.';
+        window.siteAnalytics?.goal(form.dataset.siteLead === 'job' ? 'job_submit' : 'lead_submit');
       } else {
         throw new Error('The site did not accept the lead');
       }

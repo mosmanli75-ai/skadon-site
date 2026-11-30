@@ -257,6 +257,7 @@ document.addEventListener('DOMContentLoaded', function(){
         trackedReceipt = receipt;
         receipt = undefined;
         uploadStatus.textContent = 'Файл загружен и поставлен в очередь на распознавание.';
+        window.siteAnalytics?.goal('project_upload_ok');
         track(trackedReceipt);
       } else if (response.status === 413 || response.status === 415) {
         uploadStatus.textContent = 'Проверьте формат и размер файла. Максимум 25 МБ.';
@@ -624,6 +625,7 @@ document.addEventListener('DOMContentLoaded', function(){
     for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
     const blob = pdfFromJpeg(bytes, cv.width, cv.height);
     deliver(blob, fname('pdf'));
+    window.siteAnalytics?.goal('calc_export_pdf');
     sendCopy(copyPayload('pdf'), blob);
   });
 
@@ -633,6 +635,7 @@ document.addEventListener('DOMContentLoaded', function(){
     sheet().toBlob(function(blob){
       if (!blob) return;
       deliver(blob, fname('png'));
+      window.siteAnalytics?.goal('calc_export_png');
       sendCopy(copy, blob);
     }, 'image/png');
   });
