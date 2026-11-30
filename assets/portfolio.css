@@ -1,3 +1,15 @@
+@media (min-width: 901px) {
+  .featured-objects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1160px) {
+  .featured-objects {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .objects .obj {
   background: var(--glass-fill);
   border: 1px solid rgb(219 246 242 / 14%);

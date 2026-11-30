@@ -20,12 +20,18 @@ function renderLabel() {
 const galleryLabel = renderLabel();
 photo.parentElement.append(galleryLabel);
 
+const photoOrders = new Map(projectCards.map(card => [card, card.dataset.photoOrder?.split(' ')]));
+
+function frameAt(card, position) {
+  return photoOrders.get(card)?.[position] ?? String(position + 1);
+}
+
 function isRender(card, position) {
-  return card.dataset.renderFrames?.split(' ').includes(String(position + 1)) ?? false;
+  return card.dataset.renderFrames?.split(' ').includes(frameAt(card, position)) ?? false;
 }
 
 function photoUrl(card, position, preview = false) {
-  const number = String(position + 1).padStart(2, '0');
+  const number = frameAt(card, position).padStart(2, '0');
   return `assets/objects/${card.dataset.project}/${number}${preview ? '-preview' : ''}.webp`;
 }
 
@@ -167,7 +173,10 @@ projectCards.filter(card => Number(card.dataset.slideCount) > 1).forEach(card =>
   const cover = card.querySelector('.ph');
   const count = Number(card.dataset.slideCount);
   const label = card.dataset.renderFrames ? renderLabel() : null;
-  if (label) cover.append(label);
+  if (label) {
+    label.hidden = !isRender(card, 0);
+    cover.append(label);
+  }
   const progress = document.createElement('span');
   progress.className = 'cover-progress';
   progress.setAttribute('aria-hidden', 'true');
