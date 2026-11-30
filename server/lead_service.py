@@ -7,43 +7,57 @@
   POST /api/lead   — JSON, до 64 КБ
   GET  /api/health — проверка
 
-Каждая заявка кладётся в файл и уходит письмом.
-Настройки — в /etc/skadon-lead.env (см. deploy.md).
+Заявки и расчёты сохраняются в локальной очереди перед отправкой.
 """
-import json, os, re, smtplib, ssl, sys, time, uuid
-from email.message import EmailMessage
+from base64 import b64decode
+from contextlib import closing
+import json
+import logging
+import os
+from pathlib import Path
+import re
+import sqlite3
+import time
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime, timezone, timedelta
+from threading import BoundedSemaphore, Lock, Thread
+
+import mail_delivery
 
 HOST      = os.environ.get('LEAD_HOST', '127.0.0.1')
 PORT      = int(os.environ.get('LEAD_PORT', '8787'))
-STORE     = os.environ.get('LEAD_STORE', '/var/lib/skadon/leads')
+DB        = Path(os.getenv('STATE_DIRECTORY', '/var/lib/skadon')) / 'mail-queue.sqlite'
+ORIGIN    = os.getenv('LEAD_ORIGIN', 'https://skadon.ru')
+FORMS_ENABLED = os.getenv('LEAD_FORMS_ENABLED') == '1'
 MAX_BODY  = 64 * 1024
+MAX_FILE  = 4 * 1024 * 1024
+MAX_QUEUE = 128 * 1024 * 1024
 RATE_N    = 12            # заявок с одного IP
 RATE_WIN  = 600           # за 10 минут
 
-SMTP_HOST = os.environ.get('SMTP_HOST', '')
-SMTP_PORT = int(os.environ.get('SMTP_PORT', '465'))
-SMTP_USER = os.environ.get('SMTP_USER', '')
-SMTP_PASS = os.environ.get('SMTP_PASS', '')
-MAIL_TO   = os.environ.get('MAIL_TO', '')
-MAIL_FROM = os.environ.get('MAIL_FROM', SMTP_USER)
-
 MSK  = timezone(timedelta(hours=3))
 hits = {}
+rate_lock = Lock()
+slots = BoundedSemaphore(4)
 
 def now():
     return datetime.now(MSK)
 
 def allowed(ip):
     t = time.time()
-    q = [x for x in hits.get(ip, []) if t - x < RATE_WIN]
-    q.append(t)
-    hits[ip] = q
-    if len(hits) > 4000:
-        for k in [k for k, v in hits.items() if not v or t - v[-1] > RATE_WIN]:
-            hits.pop(k, None)
-    return len(q) <= RATE_N
+    with rate_lock:
+        if len(hits) >= 4000:
+            for addr, stamps in list(hits.items()):
+                if t - stamps[-1] >= RATE_WIN:
+                    del hits[addr]
+            if ip not in hits and len(hits) >= 4000:
+                return False
+        q = [stamp for stamp in hits.get(ip, []) if t - stamp < RATE_WIN]
+        if len(q) >= RATE_N:
+            return False
+        hits[ip] = [*q, t]
+        return True
 
 def clean(v, n=400):
     if v is None:
@@ -93,11 +107,14 @@ def as_text(d):
             L.append('')
             L.append('Клиент сохранил как: ' + clean(d.get('how'), 10))
     else:
-        L.append('ЗАЯВКА С САЙТА')
+        L.append('ОТКЛИК НА ВАКАНСИЮ' if kind == 'job' else 'ЗАЯВКА С САЙТА')
         L.append('')
-        for k in ('name', 'phone', 'email', 'prof', 'exp', 'where', 'crew', 'msg', 'text', 'about'):
+        labels = {'name': 'Имя', 'phone': 'Телефон', 'email': 'Почта', 'prof': 'Профессия',
+                  'exp': 'Опыт', 'where': 'Регион', 'crew': 'Формат', 'msg': 'Проект',
+                  'text': 'Сообщение', 'about': 'Навыки'}
+        for k, label in labels.items():
             if d.get(k):
-                L.append('{:8s} {}'.format(k + ':', clean(d.get(k), 900)))
+                L.append('{}: {}'.format(label, clean(d.get(k), 900)))
     L.append('')
     L.append('—')
     L.append('Страница: ' + clean(d.get('page'), 120))
@@ -111,58 +128,81 @@ def subject(d):
             return 'Расчёт с сайта · {} · {} – {}'.format(obj, rub(d.get('lo')), rub(d.get('hi')))
         return 'Расчёт с сайта · ' + obj
     who = clean(d.get('name'), 40) or clean(d.get('phone'), 40) or 'без имени'
-    return 'Заявка с сайта · ' + who
+    return ('Отклик на вакансию · ' if d.get('kind') == 'job' else 'Заявка с сайта · ') + who
 
-def store(d, ip):
-    try:
-        os.makedirs(STORE, exist_ok=True)
-        name = now().strftime('%Y-%m-%d_%H%M%S') + '_' + uuid.uuid4().hex[:6] + '.json'
-        rec = {'at': now().isoformat(), 'ip': ip, 'data': d}
-        with open(os.path.join(STORE, name), 'w', encoding='utf-8') as f:
-            json.dump(rec, f, ensure_ascii=False, indent=1)
-        return name
-    except Exception as e:
-        print('store failed:', e, file=sys.stderr, flush=True)
-        return None
 
-def mail(d):
-    if not (SMTP_HOST and MAIL_TO and MAIL_FROM):
-        print('smtp not configured — письмо не отправлено', file=sys.stderr, flush=True)
-        return False
-    m = EmailMessage()
-    m['Subject'] = subject(d)
-    m['From'] = MAIL_FROM
-    m['To'] = MAIL_TO
-    if d.get('email'):
-        m['Reply-To'] = clean(d.get('email'), 120)
-    m.set_content(as_text(d))
-    try:
-        if SMTP_PORT == 465:
-            with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=20,
-                                  context=ssl.create_default_context()) as s:
-                if SMTP_USER:
-                    s.login(SMTP_USER, SMTP_PASS)
-                s.send_message(m)
-        else:
-            with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as s:
-                s.ehlo()
-                try:
-                    s.starttls(context=ssl.create_default_context())
-                    s.ehlo()
-                except Exception:
-                    pass
-                if SMTP_USER:
-                    s.login(SMTP_USER, SMTP_PASS)
-                s.send_message(m)
-        return True
-    except Exception as e:
-        print('mail failed:', e, file=sys.stderr, flush=True)
-        return False
+def connect():
+    database = sqlite3.connect(DB, timeout=5)
+    database.execute('PRAGMA secure_delete=ON')
+    return database
+
+
+def initialize():
+    DB.parent.mkdir(parents=True, exist_ok=True)
+    with closing(connect()) as db, db:
+        db.execute('CREATE TABLE IF NOT EXISTS outbox (id TEXT PRIMARY KEY, created REAL NOT NULL, '
+                   'due REAL, subject TEXT NOT NULL, body TEXT NOT NULL, filename TEXT, payload BLOB)')
+
+
+def enqueue(data, filename, attachment):
+    stamp = time.time()
+    title = ' '.join(subject(data).splitlines())
+    body = as_text(data)
+    identifier = uuid.uuid4().hex
+    with closing(connect()) as db, db:
+        db.execute('BEGIN IMMEDIATE')
+        db.execute('DELETE FROM outbox WHERE due IS NULL AND created<?', (stamp - 30 * 86400,))
+        count, size = db.execute('SELECT count(*), coalesce(sum(length(payload)),0) '
+                                 'FROM outbox WHERE due IS NOT NULL').fetchone()
+        if count >= 2000 or size + len(attachment or b'') > MAX_QUEUE:
+            return False
+        db.execute('INSERT INTO outbox VALUES (?,?,?,?,?,?,?)',
+                   (identifier, stamp, stamp, title, body, filename, attachment))
+    return True
+
+
+def deliver_lead():
+    with closing(connect()) as db:
+        row = db.execute('SELECT id, subject, body, filename, payload FROM outbox '
+                         'WHERE due<=? ORDER BY due LIMIT 1', (time.time(),)).fetchone()
+        if row is None:
+            return False
+        identifier, title, body, filename, attachment = row
+        sent = mail_delivery.send('lead-' + identifier, title, body, filename, attachment)
+        with db:
+            if sent:
+                db.execute('UPDATE outbox SET due=NULL,payload=NULL WHERE id=?', (identifier,))
+            else:
+                db.execute('UPDATE outbox SET due=? WHERE id=?', (time.time() + 120, identifier))
+    return True
+
+
+def project_copy(data, size):
+    kind = data.get('kind', 'lead')
+    if kind not in ('lead', 'job', 'calc'):
+        raise ValueError
+    encoded = data.get('file')
+    if size > MAX_BODY and not (kind == 'calc' and isinstance(encoded, str)):
+        raise ValueError
+    if kind != 'calc':
+        digits = re.sub(r'\D', '', clean(data.get('phone'), 40))
+        if not clean(data.get('name'), 100) or not 7 <= len(digits) <= 15 or encoded:
+            raise ValueError
+    if not encoded:
+        return None, None
+    format_name = data.get('how')
+    signature = {'pdf': b'%PDF-', 'png': b'\x89PNG\r\n\x1a\n'}.get(format_name)
+    if signature is None or not isinstance(encoded, str):
+        raise ValueError
+    attachment = b64decode(encoded, validate=True)
+    if not attachment.startswith(signature) or len(attachment) > MAX_FILE:
+        raise ValueError
+    return 'raschet-tesseract.' + format_name, attachment
 
 
 class H(BaseHTTPRequestHandler):
     server_version = 'skadon-lead'
-    protocol_version = 'HTTP/1.1'
+    timeout = 20
 
     def log_message(self, fmt, *a):
         print('%s %s' % (now().strftime('%H:%M:%S'), fmt % a), flush=True)
@@ -182,37 +222,54 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.rstrip('/') == '/api/health':
-            self._send(200, {'ok': True, 'smtp': bool(SMTP_HOST and MAIL_TO)})
+            self._send(200, {'ok': True, 'smtp': mail_delivery.configured(), 'forms': FORMS_ENABLED})
         else:
             self._send(404, {'ok': False})
 
     def do_POST(self):
         if self.path.rstrip('/') != '/api/lead':
             return self._send(404, {'ok': False})
+        if self.headers.get('Origin') != ORIGIN:
+            return self._send(403, {'ok': False})
+        if self.headers.get_content_type() != 'application/json' or self.headers.get('Transfer-Encoding'):
+            return self._send(415, {'ok': False})
         ip = self._ip()
-        if not allowed(ip):
-            return self._send(429, {'ok': False, 'error': 'too many'})
         try:
             n = int(self.headers.get('Content-Length') or 0)
         except ValueError:
             n = 0
-        if n <= 0 or n > MAX_BODY:
+        if not 0 < n <= MAX_BODY + ((MAX_FILE + 2) // 3) * 4:
             return self._send(413, {'ok': False, 'error': 'bad size'})
+        if not allowed(ip) or not slots.acquire(blocking=False):
+            return self._send(429, {'ok': False, 'error': 'too many'})
         try:
-            d = json.loads(self.rfile.read(n).decode('utf-8'))
-            if not isinstance(d, dict):
+            raw = self.rfile.read(n)
+            if len(raw) != n:
                 raise ValueError
-        except Exception:
+            data = json.loads(raw)
+            if not isinstance(data, dict):
+                raise ValueError
+            if data.get('hp'):
+                return self._send(202, {'ok': True})
+            if data.get('kind', 'lead') in ('lead', 'job') and not FORMS_ENABLED:
+                return self._send(503, {'ok': False})
+            filename, attachment = project_copy(data, n)
+            if enqueue(data, filename, attachment):
+                return self._send(202, {'ok': True})
+            return self._send(503, {'ok': False})
+        except (ValueError, TypeError, RecursionError):
             return self._send(400, {'ok': False, 'error': 'bad json'})
-        if d.get('hp'):                       # honeypot
-            return self._send(200, {'ok': True})
-        name = store(d, ip)
-        sent = mail(d)
-        print('lead {} kind={} mail={}'.format(name, clean(d.get('kind'), 20), sent), flush=True)
-        self._send(200, {'ok': True})
+        except TimeoutError:
+            return self._send(408, {'ok': False})
+        except (sqlite3.Error, OSError) as error:
+            logging.warning('Could not queue a lead: %s', type(error).__name__)
+            return self._send(503, {'ok': False})
+        finally:
+            slots.release()
 
 
 if __name__ == '__main__':
-    print('skadon-lead на {}:{} · хранилище {} · почта {}'.format(
-        HOST, PORT, STORE, MAIL_TO or 'не настроена'), flush=True)
+    os.umask(0o077)
+    initialize()
+    Thread(target=mail_delivery.work, args=(deliver_lead,), daemon=True).start()
     ThreadingHTTPServer((HOST, PORT), H).serve_forever()

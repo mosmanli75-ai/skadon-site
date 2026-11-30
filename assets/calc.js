@@ -549,7 +549,7 @@ document.addEventListener('DOMContentLoaded', function(){
     g.fillText('skadon.ru', M, fy - 18);
     g.fillStyle = '#4A5957'; g.font = '18px ' + F;
     g.textAlign = 'center'; g.fillText('+7 928 146-01-11', W/2, fy - 18);
-    g.textAlign = 'right';  g.fillText('mustafa@osmanli.ru', W - M, fy - 18);
+    g.textAlign = 'right';  g.fillText('info@skadon.ru', W - M, fy - 18);
     g.textAlign = 'left';
     return cv;
   }
@@ -622,33 +622,56 @@ document.addEventListener('DOMContentLoaded', function(){
     const b64 = cv.toDataURL('image/jpeg', 0.92).split(',')[1];
     const bin = atob(b64), bytes = new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
-    deliver(pdfFromJpeg(bytes, cv.width, cv.height), fname('pdf'));
-    sendCopy('pdf');
+    const blob = pdfFromJpeg(bytes, cv.width, cv.height);
+    deliver(blob, fname('pdf'));
+    sendCopy(copyPayload('pdf'), blob);
   });
 
   $('btnPng').addEventListener('click', function(){
     if(!ready()) return;
-    sheet().toBlob(function(b){ deliver(b, fname('png')); }, 'image/png');
-    sendCopy('png');
+    const copy = copyPayload('png');
+    sheet().toBlob(function(blob){
+      if (!blob) return;
+      deliver(blob, fname('png'));
+      sendCopy(copy, blob);
+    }, 'image/png');
   });
 
-  /* копия расчёта нам */
-  let sent = false;
-  function sendCopy(how){
-    if(sent || !LAST) return; sent = true;
-    setTimeout(function(){ sent = false; }, 20000);
-    try{
-      fetch('/api/lead', {
+  function copyPayload(how){
+    return {
+      kind: 'calc', how, page: location.pathname,
+      obj: LAST.obj, region: LAST.region, nds: LAST.nds,
+      rows: LAST.rows.map(r => ({n: r.n, u: r.u, vol: r.vol, price: Math.round(r.price), sum: r.sum ? Math.round(r.sum) : null})),
+      inc: LAST.inc, lo: Math.round(LAST.lo), hi: Math.round(LAST.hi)
+    };
+  }
+
+  let lastCopy = 0;
+  async function sendCopy(payload, blob){
+    const version = ++lastCopy;
+    const status = $('calc-delivery-status');
+    status.hidden = true;
+    try {
+      if (blob.size <= 4 * 1024 * 1024) {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        });
+        payload.file = dataUrl.split(',', 2)[1];
+      }
+      const response = await fetch('/api/lead', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          kind: 'calc', how: how, page: location.pathname,
-          obj: LAST.obj, region: LAST.region, nds: LAST.nds,
-          rows: LAST.rows.map(r => ({n: r.n, u: r.u, vol: r.vol, price: Math.round(r.price), sum: r.sum ? Math.round(r.sum) : null})),
-          inc: LAST.inc, lo: Math.round(LAST.lo), hi: Math.round(LAST.hi)
-        })
-      }).catch(function(){});
-    }catch(e){}
+        body: JSON.stringify(payload),
+      });
+      if (response.status !== 202 || !(await response.json()).ok) throw new Error('Copy was not queued');
+    } catch {
+      if (version !== lastCopy) return;
+      status.textContent = 'Не удалось отправить копию расчёта в компанию. При необходимости отправьте скачанный файл на info@skadon.ru.';
+      status.hidden = false;
+    }
   }
 
   renderVols(); renderAddons(); calc();

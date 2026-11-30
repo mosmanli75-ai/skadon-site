@@ -13,13 +13,14 @@
 <meta property="og:description" content="Ищем монолитчиков, сварщиков, монтажников металлоконструкций, изолировщиков, каменщиков, отделочников и ИТР. Объекты в Ростовской области, на Кубани, в Крыму и вахта по России.">
 <meta property="og:url" content="https://skadon.ru/jobs.html">
 <meta property="og:locale" content="ru_RU">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "GeneralContractor", "name": "TesseracT Group — ООО «СК АЛЬЯНС»", "alternateName": "СК Альянс", "url": "https://skadon.ru/", "telephone": "+7-928-146-01-11", "email": "mustafa@osmanli.ru", "taxID": "6165239962", "vatID": "6165239962", "address": {"@type": "PostalAddress", "streetAddress": "ул. Вавилова, 62Г, офис 3/12", "addressLocality": "Ростов-на-Дону", "postalCode": "344064", "addressRegion": "Ростовская область", "addressCountry": "RU"}, "areaServed": [{"@type": "State", "name": "Ростовская область"}, {"@type": "State", "name": "Краснодарский край"}, {"@type": "State", "name": "Республика Крым"}, {"@type": "Country", "name": "Россия"}], "foundingDate": "2024", "knowsAbout": ["монолитные работы", "металлоконструкции", "строительство под ключ", "фундаменты под промышленное оборудование", "подпорные стены", "теплоизоляция"], "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Виды работ", "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Монолитные работы"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Монтаж металлоконструкций"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Строительство под ключ"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Субподряд у генерального подрядчика"}}]}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "GeneralContractor", "name": "TesseracT Group — ООО «СК АЛЬЯНС»", "alternateName": "СК Альянс", "url": "https://skadon.ru/", "telephone": "+7-928-146-01-11", "email": "info@skadon.ru", "taxID": "6165239962", "vatID": "6165239962", "address": {"@type": "PostalAddress", "streetAddress": "ул. Вавилова, 62Г, офис 3/12", "addressLocality": "Ростов-на-Дону", "postalCode": "344064", "addressRegion": "Ростовская область", "addressCountry": "RU"}, "areaServed": [{"@type": "State", "name": "Ростовская область"}, {"@type": "State", "name": "Краснодарский край"}, {"@type": "State", "name": "Республика Крым"}, {"@type": "Country", "name": "Россия"}], "foundingDate": "2024", "knowsAbout": ["монолитные работы", "металлоконструкции", "строительство под ключ", "фундаменты под промышленное оборудование", "подпорные стены", "теплоизоляция"], "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Виды работ", "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Монолитные работы"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Монтаж металлоконструкций"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Строительство под ключ"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Субподряд у генерального подрядчика"}}]}}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/masks.css?v=1121b">
-<link rel="stylesheet" href="assets/style.css?v=1130f">
+<link rel="stylesheet" href="assets/style.css?v=1130h">
 <script src="assets/app.js?v=1130e" defer></script>
+<script src="assets/site-leads.js?v=1130h" defer></script>
 </head>
 <body>
 <div class="page">
@@ -106,11 +107,12 @@
   </div>
   <div class="calc">
     <div class="calc-top">
-      <form class="form" onsubmit="return false">
-        <label><span>Имя</span><input type="text" placeholder="Как к вам обращаться" autocomplete="name"></label>
-        <label><span>Телефон</span><input type="tel" placeholder="+7 ___ ___-__-__" autocomplete="tel"></label>
+      <a class="btn btn-solid" data-lead-fallback href="mailto:info@skadon.ru?subject=Отклик%20на%20вакансию">Отправить отклик письмом</a>
+      <form class="form" data-site-lead="job" method="post" action="/api/lead" hidden>
+        <label><span>Имя</span><input type="text" name="name" placeholder="Как к вам обращаться" autocomplete="name" maxlength="100" required></label>
+        <label><span>Телефон</span><input type="tel" name="phone" placeholder="+7 ___ ___-__-__" autocomplete="tel" maxlength="40" required></label>
         <label><span>Профессия</span>
-          <select>
+          <select name="prof">
             <option>Монолитчик, арматурщик, бетонщик</option>
             <option>Плотник-опалубщик</option>
             <option>Сварщик</option>
@@ -124,7 +126,7 @@
           </select>
         </label>
         <label><span>Опыт</span>
-          <select>
+          <select name="exp">
             <option>До года</option>
             <option>1–3 года</option>
             <option>3–10 лет</option>
@@ -132,7 +134,7 @@
           </select>
         </label>
         <label><span>Где готовы работать</span>
-          <select>
+          <select name="where">
             <option>Ростов и область</option>
             <option>Краснодарский край</option>
             <option>Крым</option>
@@ -141,18 +143,19 @@
           </select>
         </label>
         <label><span>Формат работы</span>
-          <select>
+          <select name="crew">
             <option>Индивидуально</option>
             <option>Бригада, 2–5 человек</option>
             <option>Бригада, больше 5 человек</option>
           </select>
         </label>
-        <label class="wide"><span>Кратко о навыках</span><textarea rows="3" placeholder="Например: восемь лет на монолите, вязка и опалубка, работал на школе и на заводе"></textarea></label>
+        <label class="wide"><span>Кратко о навыках</span><textarea name="about" rows="3" maxlength="900" placeholder="Например: восемь лет на монолите, вязка и опалубка, работал на школе и на заводе"></textarea></label>
+        <div class="site-form-actions">
+          <p>Используем ваши данные, чтобы связаться по отклику.</p>
+          <button class="btn btn-solid btn-sm" type="submit">Отправить заявку</button>
+          <div class="site-form-status" role="status"></div>
+        </div>
       </form>
-    </div>
-    <div class="calc-foot">
-      <p>Нажимая кнопку, вы соглашаетесь на обработку персональных данных. Прототип — форма пока ничего не отправляет.</p>
-      <a class="btn btn-solid btn-sm" href="#form">Отправить заявку</a>
     </div>
   </div>
 </section>
@@ -167,7 +170,7 @@
     <div class="contacts">
       <div class="l"><span>Мобильный</span><b><a href="tel:+79281460111">+7 928 146-01-11</a></b></div>
       <div class="l"><span>Городской</span><b><a href="tel:+78632706194">+7 863 270-61-94</a></b></div>
-      <div class="l"><span>Почта</span><b>mustafa@osmanli.ru</b></div>
+      <div class="l"><span>Почта</span><b><a href="mailto:info@skadon.ru">info@skadon.ru</a></b></div>
       <div class="l"><span>Офис</span><b>Ростов-на-Дону, ул. Вавилова, 62Г, оф. 3/12</b></div>
       <div class="l"><span>Telegram / WhatsApp</span><b>по номеру выше</b></div>
     </div>

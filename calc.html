@@ -16,11 +16,11 @@
 <link rel="alternate icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/masks.css?v=1121b">
-<link rel="stylesheet" href="assets/style.css?v=1130f">
+<link rel="stylesheet" href="assets/style.css?v=1130h">
 <script src="assets/calc-data.js?v=1121b"></script>
 <script src="assets/calc-icons.js?v=1121b"></script>
 <script src="assets/app.js?v=1130e" defer></script>
-<script src="assets/calc.js?v=1130g" defer></script>
+<script src="assets/calc.js?v=1130h" defer></script>
 </head>
 <body>
 <div class="page">
@@ -103,7 +103,7 @@
 
   <div class="project-upload">
     <h2>Проектный файл</h2>
-    <p id="project-file-help">Загрузите PDF, фото (JPEG, PNG, WebP, HEIC), документ Word или таблицу Excel до 25 МБ для распознавания в «Разуме TesseracT».</p>
+    <p id="project-file-help">Загрузите PDF, фото (JPEG, PNG, WebP, HEIC), документ Word или таблицу Excel до 25 МБ. Исходный файл направляется в компанию, а копия обрабатывается в «Разуме TesseracT».</p>
     <form id="project-upload-form" hidden>
       <label for="project-file">Выбрать файл</label>
       <input id="project-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx" aria-describedby="project-file-help" required>
@@ -136,7 +136,8 @@
         <button class="btn btn-solid btn-sm" id="btnPdf" type="button">Скачать PDF</button>
         <button class="btn btn-ghost btn-sm" id="btnPng" type="button">Сохранить картинкой</button>
       </div>
-      <p class="cfine">Расчёт формируется на фирменном бланке с датой для передачи на согласование. Обезличенная копия параметров расчёта направляется в компанию для аналитики.</p>
+      <p class="cfine">Расчёт формируется на фирменном бланке. При сохранении обезличенная копия направляется в компанию.</p>
+      <p class="cfine" id="calc-delivery-status" role="status" hidden></p>
       <a class="btn btn-solid" href="index.html#cta">Обсудить расчёт</a>
     </div>
   </div>
