@@ -5,13 +5,15 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=skadon
-Group=skadon
-EnvironmentFile=/etc/skadon-lead.env
+DynamicUser=yes
+EnvironmentFile=-/etc/skadon-lead.env
+LoadCredential=smtp-password:/etc/skadon-mail/smtp-password
 ExecStart=/usr/bin/python3 /opt/skadon/lead_service.py
 Restart=always
 RestartSec=3
 StateDirectory=skadon
+StateDirectoryMode=0700
+UMask=0077
 WorkingDirectory=/opt/skadon
 
 # ограничения
@@ -19,12 +21,12 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/skadon
 PrivateDevices=true
 ProtectKernelTunables=true
 ProtectControlGroups=true
-RestrictAddressFamilies=AF_INET AF_INET6
-MemoryMax=128M
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=192M
+TasksMax=48
 
 [Install]
 WantedBy=multi-user.target

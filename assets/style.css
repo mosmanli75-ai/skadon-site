@@ -340,6 +340,12 @@ a:focus-visible,.chip:focus-visible,.brand-logo:focus-visible,.burger:focus-visi
   padding:11px 13px;width:100%;resize:vertical}
 .form input::placeholder,.form textarea::placeholder{color:var(--ink-3)}
 .form input:focus,.form select:focus,.form textarea:focus{outline:none;border-color:var(--slate-2)}
+.lead-form{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:24px;scroll-margin-top:100px}
+.site-form-actions{grid-column:1/-1;display:grid;gap:10px;justify-items:start}
+.site-form-actions p,.cta .site-form-actions p{margin:0;font-size:13px;color:var(--ink-2)}
+.site-form-status{color:var(--ink-2);font-size:14px}
+.site-form-status:empty{display:none}
+[data-site-lead][hidden],[data-lead-fallback][hidden]{display:none}
 @media(max-width:860px){.form{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.form{grid-template-columns:1fr}}
 

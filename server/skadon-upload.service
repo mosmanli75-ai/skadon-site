@@ -7,6 +7,8 @@ Wants=network-online.target
 Type=simple
 DynamicUser=yes
 EnvironmentFile=-/etc/skadon-upload.env
+Environment=PROJECT_MAIL_ENABLED=1
+LoadCredential=smtp-password:/etc/skadon-mail/smtp-password
 ExecStart=/usr/bin/python3 /opt/skadon/project_upload.py
 Restart=on-failure
 PrivateTmp=yes
@@ -16,7 +18,7 @@ ProtectHome=yes
 StateDirectory=skadon-upload
 StateDirectoryMode=0700
 UMask=0077
-MemoryMax=200M
+MemoryMax=350M
 TasksMax=32
 
 [Install]

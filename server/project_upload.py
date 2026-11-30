@@ -5,7 +5,7 @@ from hmac import compare_digest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
-from threading import BoundedSemaphore, Lock
+from threading import BoundedSemaphore, Lock, Thread
 from time import time
 from urllib.parse import unquote
 from zipfile import BadZipFile, ZipFile
@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sqlite3
+import mail_delivery
 
 PATH = "/api/project-file"
 ORIGIN = os.getenv("PROJECT_SITE_ORIGIN", "https://skadon.ru")
@@ -20,6 +21,7 @@ TOKEN = os.getenv("RAZUM_UPLOAD_TOKEN", "").encode()
 DATABASE = Path(os.getenv("STATE_DIRECTORY", "/var/lib/skadon-upload")) / "queue.sqlite"
 MAX_BYTES = 25 * 1024 * 1024
 MAX_QUEUE_BYTES = 400 * 1024 * 1024
+MAIL_ENABLED = os.getenv("PROJECT_MAIL_ENABLED") == "1"
 SLOTS = BoundedSemaphore(2)
 THROTTLE = Lock()
 RECENT = {}
@@ -43,6 +45,36 @@ def initialize():
             );
             CREATE TABLE IF NOT EXISTS worker (slot INTEGER PRIMARY KEY CHECK (slot=1), seen REAL);
         """)
+        columns = {column[1] for column in database.execute("PRAGMA table_info(jobs)")}
+        if "mail_due" not in columns:
+            database.execute("ALTER TABLE jobs ADD COLUMN mail_due REAL")
+
+
+def deliver_project():
+    with closing(connect()) as database:
+        job = database.execute(
+            "SELECT id, extension, payload FROM jobs WHERE mail_due<=? ORDER BY mail_due LIMIT 1",
+            (time(),),
+        ).fetchone()
+        if job is None:
+            return False
+        job_id, extension, data = job
+        sent = mail_delivery.send(
+            "project-" + job_id,
+            "Проектный файл с сайта · " + extension.upper(),
+            "В приложении — исходный файл, загруженный через калькулятор skadon.ru. "
+            "Файл также поставлен в очередь «Разума» для обработки.\n",
+            f"proekt-{job_id[:12]}.{extension}", data,
+        )
+        with database:
+            if sent:
+                database.execute(
+                    "UPDATE jobs SET mail_due=NULL, payload=CASE WHEN state='queued' THEN payload END WHERE id=?",
+                    (job_id,),
+                )
+            else:
+                database.execute("UPDATE jobs SET mail_due=? WHERE id=?", (time() + 120, job_id))
+    return True
 
 
 def valid_file(extension, data):
@@ -146,7 +178,8 @@ class UploadHandler(BaseHTTPRequestHandler):
             if len(parts) != 2 or not ID.fullmatch(parts[0]) or parts[1] not in {"recognized", "review"}:
                 return self.reply(404, {"accepted": False})
             with closing(connect()) as database, database:
-                database.execute("UPDATE jobs SET state=?, payload=NULL, created=? WHERE id=? AND state='queued'",
+                database.execute("UPDATE jobs SET state=?, payload=CASE WHEN mail_due IS NOT NULL THEN payload END, "
+                                 "created=? WHERE id=? AND state='queued'",
                                  (parts[1], time(), parts[0]))
             return self.reply(200, {"accepted": True})
 
@@ -187,16 +220,20 @@ class UploadHandler(BaseHTTPRequestHandler):
                 digest = sha256(data).hexdigest()
                 with database:
                     database.execute("BEGIN IMMEDIATE")
-                    database.execute("DELETE FROM jobs WHERE state!='queued' AND created<?", (time() - 30 * 86400,))
+                    database.execute("DELETE FROM jobs WHERE state!='queued' AND mail_due IS NULL AND created<?",
+                                     (time() - 30 * 86400,))
                     existing = database.execute("SELECT digest, extension FROM jobs WHERE id=?", (job_id,)).fetchone()
                     if existing is None:
                         count, total = database.execute(
-                            "SELECT count(*), coalesce(sum(length(payload)), 0) FROM jobs WHERE state='queued'"
+                            "SELECT count(*), coalesce(sum(length(payload)), 0) FROM jobs WHERE payload IS NOT NULL"
                         ).fetchone()
                         if count >= 80 or total + size > MAX_QUEUE_BYTES:
                             return self.reply(429, refused)
-                        database.execute("INSERT INTO jobs VALUES (?, ?, ?, ?, 'queued', ?)",
-                                         (job_id, extension, digest, time(), data))
+                        database.execute(
+                            "INSERT INTO jobs (id, extension, digest, created, state, payload, mail_due) "
+                            "VALUES (?, ?, ?, ?, 'queued', ?, ?)",
+                            (job_id, extension, digest, time(), data, time() if MAIL_ENABLED else None),
+                        )
                     elif existing != (digest, extension):
                         return self.reply(409, refused)
             return self.reply(202, {"accepted": True, "receipt": job_id})
@@ -207,4 +244,6 @@ class UploadHandler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     os.umask(0o077)
     initialize()
+    if MAIL_ENABLED:
+        Thread(target=mail_delivery.work, args=(deliver_project,), daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", 8788), UploadHandler).serve_forever()
