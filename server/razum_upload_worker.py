@@ -1,5 +1,6 @@
 """Pull the site queue and publish isolated PD-17 recognition results on the Razum Mac."""
 from contextlib import closing
+from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -14,6 +15,8 @@ import shutil
 import subprocess
 import sys
 import time
+
+import site_applications
 
 MAX_BYTES = 25 * 1024 * 1024
 ID = re.compile(r"[0-9a-f]{32}\Z")
@@ -150,7 +153,8 @@ def submit(config, path, method="GET"):
     if destination.scheme != "https" or destination.path or destination.username or destination.query or destination.fragment:
         raise ValueError("HTTPS site origin required")
     request = Request(origin + WORKER_PATH + path, method=method, headers={
-        "Authorization": "Bearer " + Path(config["token_file"]).read_text().strip()
+        "Authorization": "Bearer " + Path(config["token_file"]).read_text().strip(),
+        "X-Project-Protocol": "2",
     })
     return client.open(request, timeout=25)
 
@@ -161,6 +165,33 @@ def store_for_review(state, job_id, extension, data):
     path = directory / f"{job_id}.{extension}"
     if not path.exists():
         path.write_bytes(data)
+
+
+def store_application(state, job_id, form, received, extension, data, status):
+    inbox = state / "applications"
+    inbox.mkdir(mode=0o700, exist_ok=True)
+    if data:
+        attachment = inbox / f"{job_id}.{extension}"
+        if not attachment.exists():
+            temp = inbox / f".{job_id}.tmp"
+            temp.write_bytes(data)
+            temp.replace(attachment)
+    atomic_json(inbox / f"{job_id}.json", {
+        "id": job_id, "received": received, "status": status, "size": len(data),
+        "extension": extension, "form": form,
+    })
+
+
+def store_application_recognition(state, job_id, job):
+    rows = json.loads(local_output(job, "rows.json").read_text())
+    if not rows:
+        return "review"
+    inbox = state / "applications"
+    temporary = inbox / f".{job_id}-review.tmp"
+    shutil.copyfile(local_output(job, "review.pdf"), temporary)
+    temporary.replace(inbox / f"{job_id}-review.pdf")
+    atomic_json(inbox / f"{job_id}-rows.json", rows)
+    return "recognized"
 
 
 def preflight(config):
@@ -182,16 +213,28 @@ def process_one(config, state):
             return False
         job_id = response.headers.get("X-Project-ID", "")
         extension = response.headers.get("X-Project-Extension", "")
-        if not ID.fullmatch(job_id) or extension not in EXTENSIONS:
+        prefix_size = int(response.headers.get("X-Project-Metadata-Length", "0"))
+        if (not ID.fullmatch(job_id) or not 0 <= prefix_size <= site_applications.MAX_METADATA
+                or extension not in EXTENSIONS and not (extension == "none" and prefix_size)):
             raise ValueError("Invalid delivery metadata")
+        prefix = response.read(prefix_size)
         data = response.read(MAX_BYTES + 1)
-        if (not 0 < len(data) <= MAX_BYTES or
-                sha256(data).hexdigest() != response.headers.get("X-Project-SHA256")):
+        checksum = sha256(prefix)
+        checksum.update(data)
+        if (len(prefix) != prefix_size or len(data) > MAX_BYTES or (extension == "none") != (not data)
+                or checksum.hexdigest() != response.headers.get("X-Project-SHA256")):
             raise ValueError("Delivery checksum mismatch")
+        form = site_applications.normalize(json.loads(prefix), extension) if prefix else None
+        received = (datetime.fromtimestamp(float(response.headers["X-Project-Created"]), timezone.utc).isoformat()
+                    if form else None)
     done = state / (job_id + ".json")
     if done.exists():
         ended = json.loads(done.read_text())["state"]
+    elif form and form["kind"] != "project":
+        ended = "delivered"
     else:
+        if form:
+            store_application(state, job_id, form, received, extension, data, "queued")
         with TemporaryDirectory(prefix="project-", dir=state) as folder:
             job = Path(folder).resolve()
             original = job / ("input." + extension)
@@ -201,9 +244,12 @@ def process_one(config, state):
             except (subprocess.SubprocessError, ValueError):
                 ended = "review"
             else:
-                ended = publish(job, job_id, config)
-            if ended == "review":
+                ended = store_application_recognition(state, job_id, job) if form else publish(job, job_id, config)
+            if ended == "review" and not form:
                 store_for_review(state, job_id, extension, data)
+    if form:
+        store_application(state, job_id, form, received, extension, data, ended)
+    if not done.exists():
         atomic_json(done, {"state": ended})
     with closing(submit(config, "/" + job_id + "/" + ended, "POST")) as response:
         if not json.load(response).get("accepted"):

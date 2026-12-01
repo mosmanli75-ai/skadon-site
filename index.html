@@ -19,12 +19,12 @@
 <link rel="alternate icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/masks.css?v=1121b">
-<link rel="stylesheet" href="assets/style.css?v=1130i">
+<link rel="stylesheet" href="assets/style.css?v=1201a">
 <script src="assets/app.js?v=1130e" defer></script>
 <script src="assets/analytics.js?v=1" defer></script>
 <link rel="stylesheet" href="assets/portfolio.css?v=1130g">
 <script src="assets/portfolio.js?v=1130g" defer></script>
-<script src="assets/site-leads.js?v=1130i" defer></script>
+<script src="assets/site-leads.js?v=1201a" defer></script>
 </head>
 <body>
 <div class="page">
@@ -224,14 +224,15 @@
     <div>
       <h2>Обсудим ваш объект</h2>
       <p>Направьте проектную документацию или техническое задание — рассчитаем объёмы и сроки. Если объект не соответствует профилю компании, сообщим об этом сразу.</p>
-      <a class="btn btn-solid" style="margin-top:24px" data-lead-fallback href="mailto:info@skadon.ru?subject=Заявка%20с%20сайта">Отправить заявку письмом</a>
-      <form class="form lead-form" data-site-lead="lead" id="project-request" method="post" action="/api/lead" hidden>
+      <a class="btn btn-solid" style="margin-top:24px" data-lead-fallback="lead" href="mailto:info@skadon.ru?subject=Заявка%20с%20сайта">Отправить заявку письмом</a>
+      <form class="form lead-form" method="post" action="/api/project-file" data-site-lead="lead" id="project-request" hidden>
         <label><span>Имя</span><input name="name" autocomplete="name" maxlength="100" required></label>
         <label><span>Телефон</span><input name="phone" type="tel" autocomplete="tel" maxlength="40" required></label>
+        <label><span>Регион</span><input name="region" autocomplete="address-level1" maxlength="100" required></label>
         <label class="wide"><span>Коротко о проекте</span><textarea name="msg" rows="3" maxlength="900"></textarea></label>
         <div class="site-form-actions">
-          <p>Используем ваши данные, чтобы связаться по заявке.</p>
-          <button class="btn btn-solid btn-sm" type="submit">Отправить заявку</button>
+          <div class="site-form-consent"><input id="lead-consent" name="consent" type="checkbox" value="skadon-forms-v1" required><p><label for="lead-consent">Даю согласие на обработку персональных данных.</label> <a href="site-consent.html">Текст согласия</a> · <a href="privacy.html">Политика</a></p></div>
+          <button class="btn btn-header" type="submit">Отправить заявку</button>
           <div class="site-form-status" role="status"></div>
         </div>
       </form>
@@ -263,6 +264,7 @@
 
 <footer><div class="wrap">
   <span>ООО «СК АЛЬЯНС» · ИНН 6165239962 · Ростов-на-Дону</span>
+  <a class="site-privacy-link" href="privacy.html">Политика обработки персональных данных</a>
   <span>© 2026 TesseracT Group</span>
 </div></footer>
 

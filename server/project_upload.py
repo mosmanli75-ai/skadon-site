@@ -14,14 +14,16 @@ import os
 import re
 import sqlite3
 import mail_delivery
+import site_applications
 
 PATH = "/api/project-file"
 ORIGIN = os.getenv("PROJECT_SITE_ORIGIN", "https://skadon.ru")
 TOKEN = os.getenv("RAZUM_UPLOAD_TOKEN", "").encode()
 DATABASE = Path(os.getenv("STATE_DIRECTORY", "/var/lib/skadon-upload")) / "queue.sqlite"
-MAX_BYTES = 25 * 1024 * 1024
+MAX_BYTES = 25_000_000  # Allows for MIME encoding within the mailbox's 35 MB message limit.
 MAX_QUEUE_BYTES = 400 * 1024 * 1024
 MAIL_ENABLED = os.getenv("PROJECT_MAIL_ENABLED") == "1"
+APPLICATIONS_ENABLED = os.getenv("SITE_APPLICATIONS_ENABLED") == "1"
 SLOTS = BoundedSemaphore(2)
 THROTTLE = Lock()
 RECENT = {}
@@ -41,35 +43,40 @@ def initialize():
         database.executescript("""
             CREATE TABLE IF NOT EXISTS jobs (
                 id TEXT PRIMARY KEY, extension TEXT NOT NULL, digest TEXT NOT NULL,
-                created REAL NOT NULL, state TEXT NOT NULL, payload BLOB
+                created REAL NOT NULL, state TEXT NOT NULL, payload BLOB, metadata TEXT
             );
             CREATE TABLE IF NOT EXISTS worker (slot INTEGER PRIMARY KEY CHECK (slot=1), seen REAL);
+            CREATE TABLE IF NOT EXISTS application_worker (slot INTEGER PRIMARY KEY CHECK (slot=1), seen REAL);
         """)
         columns = {column[1] for column in database.execute("PRAGMA table_info(jobs)")}
         if "mail_due" not in columns:
             database.execute("ALTER TABLE jobs ADD COLUMN mail_due REAL")
+        if "metadata" not in columns:
+            database.execute("ALTER TABLE jobs ADD COLUMN metadata TEXT")
 
 
 def deliver_project():
     with closing(connect()) as database:
         job = database.execute(
-            "SELECT id, extension, payload FROM jobs WHERE mail_due<=? ORDER BY mail_due LIMIT 1",
+            "SELECT id, extension, payload, metadata FROM jobs WHERE mail_due<=? ORDER BY mail_due LIMIT 1",
             (time(),),
         ).fetchone()
         if job is None:
             return False
-        job_id, extension, data = job
-        sent = mail_delivery.send(
-            "project-" + job_id,
-            "Проектный файл с сайта · " + extension.upper(),
-            "В приложении — исходный файл, загруженный через калькулятор skadon.ru. "
-            "Файл также поставлен в очередь «Разума» для обработки.\n",
-            f"proekt-{job_id[:12]}.{extension}", data,
-        )
+        job_id, extension, data, metadata = job
+        if metadata:
+            title, body = site_applications.message(json.loads(metadata), job_id)
+        else:
+            title = "Проектный файл с сайта · " + extension.upper()
+            body = ("Во вложении исходный файл, загруженный через калькулятор skadon.ru. "
+                    "Файл поставлен в очередь «Разума» для обработки.\n")
+        name = f"skadon-{job_id[:12]}.{extension}" if data else None
+        sent = mail_delivery.send("project-" + job_id, title, body, name, data)
         with database:
             if sent:
                 database.execute(
-                    "UPDATE jobs SET mail_due=NULL, payload=CASE WHEN state='queued' THEN payload END WHERE id=?",
+                    "UPDATE jobs SET mail_due=NULL, payload=CASE WHEN state='queued' THEN payload END, "
+                    "metadata=CASE WHEN state='queued' THEN metadata END WHERE id=?",
                     (job_id,),
                 )
             else:
@@ -110,6 +117,13 @@ def available(database):
     return row is not None and time() - row[0] < 7 * 86400
 
 
+def applications_available(database):
+    if not APPLICATIONS_ENABLED or not MAIL_ENABLED or not available(database) or not mail_delivery.configured():
+        return False
+    updated = database.execute("SELECT seen FROM application_worker WHERE slot=1").fetchone()
+    return updated is not None and time() - updated[0] < 7 * 86400
+
+
 def allowed(address):
     now = time()
     with THROTTLE:
@@ -148,21 +162,32 @@ class UploadHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         with closing(connect()) as database:
             if self.path == PATH:
-                return self.reply(200, {"available": available(database)})
+                return self.reply(200, {"available": available(database),
+                                        "applications": applications_available(database)})
             if self.path == PATH + "/worker":
                 if not self.worker_authorized():
                     return self.reply(403, {"accepted": False})
+                application_worker = self.headers.get("X-Project-Protocol") == "2"
                 with database:
-                    database.execute("INSERT OR REPLACE INTO worker VALUES (1, ?)", (time(),))
+                    stamp = time()
+                    database.execute("INSERT OR REPLACE INTO worker VALUES (1, ?)", (stamp,))
+                    if application_worker:
+                        database.execute("INSERT OR REPLACE INTO application_worker VALUES (1, ?)", (stamp,))
                 job = database.execute(
-                    "SELECT id, extension, digest, payload FROM jobs WHERE state='queued' ORDER BY created LIMIT 1"
+                    "SELECT id, extension, digest, payload, metadata, created FROM jobs WHERE state='queued' "
+                    "AND (? OR metadata IS NULL) ORDER BY created LIMIT 1", (application_worker,)
                 ).fetchone()
                 if job is None:
                     return self.send_body(204, b"", "application/octet-stream")
-                job_id, extension, digest, data = job
-                return self.send_body(200, data, "application/octet-stream", {
+                job_id, extension, digest, data, metadata, created = job
+                headers = {
                     "X-Project-ID": job_id, "X-Project-Extension": extension, "X-Project-SHA256": digest
-                })
+                }
+                if metadata:
+                    prefix = metadata.encode()
+                    headers.update({"X-Project-Metadata-Length": str(len(prefix)), "X-Project-Created": str(created)})
+                    data = prefix + data
+                return self.send_body(200, data, "application/octet-stream", headers)
             job_id = self.path.removeprefix(PATH + "/status/")
             if ID.fullmatch(job_id):
                 row = database.execute("SELECT state FROM jobs WHERE id=?", (job_id,)).fetchone()
@@ -175,10 +200,11 @@ class UploadHandler(BaseHTTPRequestHandler):
             parts = self.path.removeprefix(PATH + "/worker/").split("/")
             if not self.worker_authorized():
                 return self.reply(403, {"accepted": False})
-            if len(parts) != 2 or not ID.fullmatch(parts[0]) or parts[1] not in {"recognized", "review"}:
+            if len(parts) != 2 or not ID.fullmatch(parts[0]) or parts[1] not in {"recognized", "review", "delivered"}:
                 return self.reply(404, {"accepted": False})
             with closing(connect()) as database, database:
                 database.execute("UPDATE jobs SET state=?, payload=CASE WHEN mail_due IS NOT NULL THEN payload END, "
+                                 "metadata=CASE WHEN mail_due IS NOT NULL THEN metadata END, "
                                  "created=? WHERE id=? AND state='queued'",
                                  (parts[1], time(), parts[0]))
             return self.reply(200, {"accepted": True})
@@ -191,7 +217,13 @@ class UploadHandler(BaseHTTPRequestHandler):
         if self.headers.get_content_type() != "application/octet-stream":
             return self.reply(415, refused)
         extension = unquote(self.headers.get("X-Project-Extension", "")).lower()
-        if extension not in TYPES:
+        try:
+            prefix_size = int(self.headers.get("X-Project-Metadata-Length", "0"))
+        except ValueError:
+            return self.reply(400, refused)
+        if not 0 <= prefix_size <= site_applications.MAX_METADATA:
+            return self.reply(400, refused)
+        if extension not in TYPES and not (extension == "none" and prefix_size):
             return self.reply(415, refused)
         job_id = self.headers.get("X-Project-Receipt", "")
         if not ID.fullmatch(job_id):
@@ -200,7 +232,9 @@ class UploadHandler(BaseHTTPRequestHandler):
             size = int(self.headers["Content-Length"] or "")
         except ValueError:
             return self.reply(411, refused)
-        if not 0 < size <= MAX_BYTES or self.headers.get("Transfer-Encoding"):
+        file_size = size - prefix_size
+        if (not 0 < size or not 0 <= file_size <= MAX_BYTES or (extension == "none") != (file_size == 0)
+                or self.headers.get("Transfer-Encoding")):
             return self.reply(413, refused)
         if not SLOTS.acquire(blocking=False):
             return self.reply(429, refused)
@@ -208,16 +242,30 @@ class UploadHandler(BaseHTTPRequestHandler):
             with closing(connect()) as database:
                 if not available(database):
                     return self.reply(503, refused)
+                if prefix_size and not applications_available(database):
+                    return self.reply(503, refused)
                 address = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
                 if not allowed(address):
                     return self.reply(429, refused)
                 try:
-                    data = self.rfile.read(size)
+                    prefix = self.rfile.read(prefix_size)
+                    data = self.rfile.read(file_size)
                 except TimeoutError:
                     return self.reply(408, refused)
-                if len(data) != size or not valid_file(extension, data):
+                if len(data) != file_size or (data and not valid_file(extension, data)):
                     return self.reply(415, refused)
-                digest = sha256(data).hexdigest()
+                metadata = None
+                if prefix_size:
+                    try:
+                        if len(prefix) != prefix_size:
+                            raise ValueError("metadata length")
+                        form = site_applications.normalize(json.loads(prefix), extension)
+                        metadata = json.dumps(form, ensure_ascii=False)
+                    except (ValueError, TypeError, RecursionError):
+                        return self.reply(400, refused)
+                checksum = sha256(metadata.encode() if metadata else b"")
+                checksum.update(data)
+                digest = checksum.hexdigest()
                 with database:
                     database.execute("BEGIN IMMEDIATE")
                     database.execute("DELETE FROM jobs WHERE state!='queued' AND mail_due IS NULL AND created<?",
@@ -230,9 +278,9 @@ class UploadHandler(BaseHTTPRequestHandler):
                         if count >= 80 or total + size > MAX_QUEUE_BYTES:
                             return self.reply(429, refused)
                         database.execute(
-                            "INSERT INTO jobs (id, extension, digest, created, state, payload, mail_due) "
-                            "VALUES (?, ?, ?, ?, 'queued', ?, ?)",
-                            (job_id, extension, digest, time(), data, time() if MAIL_ENABLED else None),
+                            "INSERT INTO jobs (id, extension, digest, created, state, payload, mail_due, metadata) "
+                            "VALUES (?, ?, ?, ?, 'queued', ?, ?, ?)",
+                            (job_id, extension, digest, time(), data, time() if MAIL_ENABLED else None, metadata),
                         )
                     elif existing != (digest, extension):
                         return self.reply(409, refused)
