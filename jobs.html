@@ -18,10 +18,10 @@
 <link rel="alternate icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/masks.css?v=1121b">
-<link rel="stylesheet" href="assets/style.css?v=1130i">
+<link rel="stylesheet" href="assets/style.css?v=1201a">
 <script src="assets/app.js?v=1130e" defer></script>
 <script src="assets/analytics.js?v=1" defer></script>
-<script src="assets/site-leads.js?v=1130i" defer></script>
+<script src="assets/site-leads.js?v=1201a" defer></script>
 </head>
 <body>
 <div class="page">
@@ -108,10 +108,11 @@
   </div>
   <div class="calc">
     <div class="calc-top">
-      <a class="btn btn-solid" data-lead-fallback href="mailto:info@skadon.ru?subject=Отклик%20на%20вакансию">Отправить отклик письмом</a>
-      <form class="form" data-site-lead="job" method="post" action="/api/lead" hidden>
+      <a class="btn btn-solid" data-lead-fallback="job" href="mailto:info@skadon.ru?subject=Отклик%20на%20вакансию">Отправить отклик письмом</a>
+      <form class="form" method="post" action="/api/project-file" data-site-lead="job" hidden>
         <label><span>Имя</span><input type="text" name="name" placeholder="Как к вам обращаться" autocomplete="name" maxlength="100" required></label>
         <label><span>Телефон</span><input type="tel" name="phone" placeholder="+7 ___ ___-__-__" autocomplete="tel" maxlength="40" required></label>
+        <label><span>Ваш регион</span><input name="region" autocomplete="address-level1" maxlength="100" required></label>
         <label><span>Профессия</span>
           <select name="prof">
             <option>Монолитчик, арматурщик, бетонщик</option>
@@ -138,6 +139,7 @@
           <select name="where">
             <option>Ростов и область</option>
             <option>Краснодарский край</option>
+            <option>ЛНР</option>
             <option>Крым</option>
             <option>Вахта по России</option>
             <option>Любой регион</option>
@@ -152,8 +154,8 @@
         </label>
         <label class="wide"><span>Кратко о навыках</span><textarea name="about" rows="3" maxlength="900" placeholder="Например: восемь лет на монолите, вязка и опалубка, работал на школе и на заводе"></textarea></label>
         <div class="site-form-actions">
-          <p>Используем ваши данные, чтобы связаться по отклику.</p>
-          <button class="btn btn-solid btn-sm" type="submit">Отправить заявку</button>
+          <div class="site-form-consent"><input id="job-consent" name="consent" type="checkbox" value="skadon-forms-v1" required><p><label for="job-consent">Даю согласие на обработку персональных данных.</label> <a href="site-consent.html">Текст согласия</a> · <a href="privacy.html">Политика</a></p></div>
+          <button class="btn btn-header" type="submit">Отправить отклик</button>
           <div class="site-form-status" role="status"></div>
         </div>
       </form>
@@ -180,6 +182,7 @@
 
 <footer><div class="wrap">
   <span>ООО «СК АЛЬЯНС» · ИНН 6165239962 · Ростов-на-Дону</span>
+  <a class="site-privacy-link" href="privacy.html">Политика обработки персональных данных</a>
   <span>© 2026 TesseracT Group</span>
 </div></footer>
 </div>

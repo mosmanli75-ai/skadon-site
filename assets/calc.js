@@ -186,8 +186,18 @@ document.addEventListener('DOMContentLoaded', function(){
   const fileInput = $('project-file');
   const uploadStatus = $('project-upload-status');
   const uploadEndpoint = '/api/project-file';
-  const maxFileSize = 25 * 1024 * 1024;
+  const maxFileSize = 25_000_000;
   const projectFormats = /\.(pdf|jpe?g|png|webp|heic|heif|docx?|xlsx?)$/i;
+  const projectApplication = $('project-application');
+  const calcApplication = $('calc-application');
+  window.siteIntake?.bind(projectApplication, () => {
+    const file = projectApplication.elements.project_file.files[0];
+    const extension = file?.name.match(projectFormats)?.[1].toLowerCase();
+    if (!extension || !file.size || file.size > maxFileSize) {
+      throw new RangeError('Выберите PDF, фото, документ Word или таблицу Excel до 25 МБ.');
+    }
+    return {file, extension};
+  });
   let receipt;
   let trackedReceipt;
   fileInput.addEventListener('change', () => { receipt = undefined; });
@@ -617,13 +627,29 @@ document.addEventListener('DOMContentLoaded', function(){
     return true;
   }
 
-  $('btnPdf').addEventListener('click', function(){
-    if(!ready()) return;
+  function calculationPdf(){
     const cv = sheet();
     const b64 = cv.toDataURL('image/jpeg', 0.92).split(',')[1];
     const bin = atob(b64), bytes = new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
-    const blob = pdfFromJpeg(bytes, cv.width, cv.height);
+    return pdfFromJpeg(bytes, cv.width, cv.height);
+  }
+
+  window.siteIntake?.bind(calcApplication, () => {
+    if (!LAST?.rows.length) throw new RangeError('Сначала выберите конструкции для расчёта.');
+    const calculation = copyPayload('pdf');
+    return {
+      extension: 'pdf',
+      fields: {object: calculation.obj, calculation_region: calculation.region,
+        estimate: calculation.lo ? `${money(calculation.lo)} – ${money(calculation.hi)}` : ''},
+      signature: JSON.stringify(calculation),
+      makeFile: calculationPdf,
+    };
+  });
+
+  $('btnPdf').addEventListener('click', function(){
+    if(!ready()) return;
+    const blob = calculationPdf();
     deliver(blob, fname('pdf'));
     window.siteAnalytics?.goal('calc_export_pdf');
     sendCopy(copyPayload('pdf'), blob);
@@ -651,6 +677,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
   let lastCopy = 0;
   async function sendCopy(payload, blob){
+    if (!calcApplication.hidden) return;
     const version = ++lastCopy;
     const status = $('calc-delivery-status');
     status.hidden = true;

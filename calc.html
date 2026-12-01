@@ -16,12 +16,13 @@
 <link rel="alternate icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/masks.css?v=1121b">
-<link rel="stylesheet" href="assets/style.css?v=1130i">
+<link rel="stylesheet" href="assets/style.css?v=1201a">
 <script src="assets/calc-data.js?v=1121b"></script>
 <script src="assets/calc-icons.js?v=1121b"></script>
 <script src="assets/app.js?v=1130e" defer></script>
 <script src="assets/analytics.js?v=1" defer></script>
-<script src="assets/calc.js?v=1130i" defer></script>
+<script src="assets/site-leads.js?v=1201a" defer></script>
+<script src="assets/calc.js?v=1201a" defer></script>
 </head>
 <body>
 <div class="page">
@@ -104,13 +105,27 @@
 
   <div class="project-upload">
     <h2>Проектный файл</h2>
-    <p id="project-file-help">Загрузите PDF, фото (JPEG, PNG, WebP, HEIC), документ Word или таблицу Excel до 25 МБ. Исходный файл направляется в компанию, а копия обрабатывается в «Разуме TesseracT».</p>
+    <p id="project-file-help">Загрузите PDF, фото (JPEG, PNG, WebP, HEIC), документ Word или таблицу Excel до 25 МБ.</p>
+    <form class="form" method="post" action="/api/project-file" data-site-lead="project" id="project-application" hidden>
+      <label><span>Имя</span><input name="name" autocomplete="name" maxlength="100" required></label>
+      <label><span>Телефон</span><input name="phone" type="tel" autocomplete="tel" maxlength="40" required></label>
+      <label><span>Регион</span><input name="region" autocomplete="address-level1" maxlength="100" required></label>
+      <label class="wide"><span>Файл проекта</span><input name="project_file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx" aria-describedby="project-file-help" required></label>
+      <label class="wide"><span>Комментарий к проекту</span><textarea name="msg" rows="2" maxlength="900"></textarea></label>
+      <div class="site-form-actions">
+        <div class="site-form-consent"><input id="project-consent" name="consent" type="checkbox" value="skadon-forms-v1" required><p><label for="project-consent">Даю согласие на обработку персональных данных.</label> <a href="site-consent.html">Текст согласия</a> · <a href="privacy.html">Политика</a></p></div>
+        <button class="btn btn-header" type="submit">Отправить проект</button>
+        <div class="site-form-status" role="status"></div>
+      </div>
+    </form>
+    <div data-lead-fallback="project">
     <form id="project-upload-form" hidden>
       <label for="project-file">Выбрать файл</label>
       <input id="project-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx" aria-describedby="project-file-help" required>
       <button class="btn btn-ghost" type="submit">Отправить на распознавание</button>
     </form>
     <p id="project-upload-status" role="status">Проверяем доступность загрузки…</p>
+    </div>
     <noscript>Для загрузки файла требуется JavaScript.</noscript>
   </div>
 
@@ -137,10 +152,25 @@
         <button class="btn btn-solid btn-sm" id="btnPdf" type="button">Скачать PDF</button>
         <button class="btn btn-ghost btn-sm" id="btnPng" type="button">Сохранить картинкой</button>
       </div>
-      <p class="cfine">Расчёт формируется на фирменном бланке. При сохранении обезличенная копия направляется в компанию.</p>
-      <p class="cfine" id="calc-delivery-status" role="status" hidden></p>
-      <a class="btn btn-solid" href="index.html#cta">Обсудить расчёт</a>
+      <p class="cfine">Расчёт формируется на фирменном бланке.</p>
+      <div data-lead-fallback="calc">
+        <p class="cfine">При сохранении обезличенная копия направляется в компанию.</p>
+        <p class="cfine" id="calc-delivery-status" role="status" hidden></p>
+        <a class="btn btn-solid" href="index.html#cta">Обсудить расчёт</a>
+      </div>
     </div>
+    <form class="form calc-application" method="post" action="/api/project-file" data-site-lead="calc" id="calc-application" hidden>
+      <h2>Отправить расчёт с контактами</h2>
+      <label><span>Имя</span><input name="name" autocomplete="name" maxlength="100" required></label>
+      <label><span>Телефон</span><input name="phone" type="tel" autocomplete="tel" maxlength="40" required></label>
+      <label><span>Ваш регион</span><input name="region" autocomplete="address-level1" maxlength="100" required></label>
+      <label class="wide"><span>Комментарий к расчёту</span><textarea name="msg" rows="2" maxlength="900"></textarea></label>
+      <div class="site-form-actions">
+        <div class="site-form-consent"><input id="calc-consent" name="consent" type="checkbox" value="skadon-forms-v1" required><p><label for="calc-consent">Даю согласие на обработку персональных данных.</label> <a href="site-consent.html">Текст согласия</a> · <a href="privacy.html">Политика</a></p></div>
+        <button class="btn btn-header" type="submit">Отправить расчёт</button>
+        <div class="site-form-status" role="status"></div>
+      </div>
+    </form>
   </div>
 
   <p class="note" id="upd"></p>
@@ -148,6 +178,7 @@
 
 <footer><div class="wrap">
   <span>ООО «СК АЛЬЯНС» · ИНН 6165239962 · Ростов-на-Дону</span>
+  <a class="site-privacy-link" href="privacy.html">Политика обработки персональных данных</a>
   <span>© 2026 TesseracT Group</span>
 </div></footer>
 </div>

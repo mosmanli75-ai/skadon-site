@@ -325,6 +325,7 @@ a.grow:hover,a.grow:focus-visible{background:var(--glass-feature);border-color:v
 footer{border-top:1px solid var(--glass-edge)}
 footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-block:22px;
   font-size:12px;color:var(--ink-3);font-family:var(--f-mono);letter-spacing:.05em}
+.site-privacy-link{color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
 .analytics-settings-button{border:0;padding:0;background:none;color:var(--ink-2);font:inherit;
   text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .analytics-panel{position:fixed;z-index:25;right:max(12px,env(safe-area-inset-right));
@@ -355,9 +356,22 @@ a:focus-visible,.chip:focus-visible,.brand-logo:focus-visible,.burger:focus-visi
 .lead-form{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:24px;scroll-margin-top:100px}
 .site-form-actions{grid-column:1/-1;display:grid;gap:10px;justify-items:start}
 .site-form-actions p,.cta .site-form-actions p{margin:0;font-size:13px;color:var(--ink-2)}
+.site-form-consent{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.site-form-consent input[type="checkbox"]{width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:var(--slate);cursor:pointer}
+.site-form-consent label{display:inline;cursor:pointer}
+.site-form-consent a{text-decoration:underline;text-underline-offset:2px}
+.site-form-actions button:disabled{opacity:.6;cursor:wait}
 .site-form-status{color:var(--ink-2);font-size:14px}
 .site-form-status:empty{display:none}
 [data-site-lead][hidden],[data-lead-fallback][hidden]{display:none}
+.legal-page{max-width:820px;margin-inline:auto;padding-block:clamp(28px,6vw,65px);overflow-wrap:anywhere}
+.legal-page h1{font-size:clamp(30px,5vw,47px);margin-top:22px}
+.legal-page h2{font-size:clamp(20px,3vw,27px);margin-top:26px}
+.legal-page p,.legal-page dd,.legal-page li{margin-top:10px;line-height:1.55}
+.legal-page dt{font-weight:600;margin-top:18px}
+.legal-page dd{margin-inline:0}
+.legal-page ul{padding-inline-start:24px}
+.legal-page a{text-decoration:underline;text-underline-offset:2px}
 @media(max-width:860px){.form{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.form{grid-template-columns:1fr}}
 
@@ -445,7 +459,8 @@ a:focus-visible,.chip:focus-visible,.brand-logo:focus-visible,.burger:focus-visi
 .project-upload{margin-top:14px;padding:clamp(17px,3vw,26px);border:1px solid var(--glass-edge);border-radius:20px}
 .project-upload h2{font-size:clamp(19px,2.5vw,24px)}
 .project-upload p{color:var(--ink-2);margin-top:8px;font-size:14px}
-.project-upload form:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+#project-upload-form:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.project-upload .form{margin-top:16px}
 .project-upload label{font-size:14px}
 .project-upload input{max-width:100%;min-width:0;color:var(--ink);font:inherit}
 .project-upload input::file-selector-button{margin-inline-end:8px;padding:7px 10px;color:var(--ink);
@@ -458,6 +473,9 @@ a:focus-visible,.chip:focus-visible,.brand-logo:focus-visible,.burger:focus-visi
 .cres{display:grid;grid-template-columns:1.25fr .75fr;
   border:1px solid var(--glass-edge);border-radius:22px;overflow:hidden;margin-top:34px}
 .cres>div{padding:clamp(20px,3vw,30px)}
+.cres[hidden]{display:none}
+.calc-application{grid-column:1/-1;border-top:1px solid var(--glass-edge);padding:clamp(20px,3vw,30px)}
+.calc-application h2{grid-column:1/-1;font-size:clamp(19px,2.5vw,24px)}
 .cres-side{background:var(--glass-fill);border-inline-start:1px solid var(--line)}
 .figures,.cta,footer,.calc,.grow,.tiles,.tbl-wrap,.phone,.cempty,.cres,.d-gal,.d-hero-ph,.project-upload{
   background:var(--glass-fill);
