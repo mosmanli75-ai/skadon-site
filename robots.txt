@@ -1,35 +1,10 @@
-# Поисковые роботы
 User-agent: Yandex
-Allow: /
-Clean-param: utm_source&utm_medium&utm_campaign
-
-User-agent: Googlebot
-Allow: /
-
-# ИИ-роботы — открыты специально: хотим попадать в ответы нейросетей
-User-agent: GPTBot
-Allow: /
-
-User-agent: OAI-SearchBot
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-User-agent: Applebot-Extended
-Allow: /
-
-User-agent: YandexAdditional
-Allow: /
+Disallow: /api/
+Disallow: /leads/
+Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term&utm_id&yclid&gclid&ysclid
 
 User-agent: *
-Allow: /
+Disallow: /api/
 Disallow: /leads/
 
 Sitemap: https://skadon.ru/sitemap.xml
